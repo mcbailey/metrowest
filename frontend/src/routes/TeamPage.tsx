@@ -748,6 +748,8 @@ export function TeamPage() {
 
   useEffect(() => {
     if (!teamno) return;
+    // A newer team (or season) replaces this load; drop its results so they can't overwrite the new team.
+    let active = true;
 
     async function run() {
       try {
@@ -768,6 +770,7 @@ export function TeamPage() {
         setConnectionTeamNameByNo({});
 
         const index = await loadJson<IndexData>("data/index.json");
+        if (!active) return;
         setSeasonIndex(index);
         const seasonCandidates = [
           seasonFromQuery,
@@ -789,6 +792,7 @@ export function TeamPage() {
           }
         }
 
+        if (!active) return;
         if (!payload || !resolvedSeason) {
           throw lastErr ?? new Error(`Team ${teamno} not found in available seasons`);
         }
@@ -797,14 +801,18 @@ export function TeamPage() {
         setTeam(payload);
 
         const computed = await computeInsights(payload, resolvedSeason);
+        if (!active) return;
         setInsights(computed);
         setInsightsReady(true);
       } catch (err) {
-        setError(String(err));
+        if (active) setError(String(err));
       }
     }
 
     void run();
+    return () => {
+      active = false;
+    };
   }, [teamno, seasonFromQuery]);
 
   useEffect(() => {
@@ -1095,7 +1103,8 @@ export function TeamPage() {
     return findConnectionPath(connectionGraph, team.teamno, selectedConnectionTeam, 7);
   }, [connectionGraph, selectedConnectionTeam, team?.teamno]);
   if (error) return <p className="error">{error}</p>;
-  if (!team || !activeSeason) return <p>Loading team...</p>;
+  // Right after a link to another team, the previous team is still loaded: wait instead of "correcting" the URL back to it.
+  if (!team || !activeSeason || team.teamno !== teamno) return <p>Loading team...</p>;
 
   // Old /team/:teamno URLs and slugs that don't match the team's name: move to the canonical URL.
   const canonical = teamPath(activeSeason, team.teamno, team.team_name);
