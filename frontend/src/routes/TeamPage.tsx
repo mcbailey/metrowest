@@ -568,8 +568,14 @@ async function computeInsights(team: TeamData, season: string): Promise<TeamInsi
       opponent?.divisionBaseline !== undefined &&
       opponent.divisionBaseline < ownBaseline;
 
-    const apex = top15ByTier.has(opponentTeamNo);
-    const floor = bottom15ByTier.has(opponentTeamNo);
+    // Top/bottom of a division level only matters against a level at least as strong (for wins) or
+    // no stronger (for losses) than the team's own: beating the best Division 5 team is no feat for Division 3.
+    // Division 1 is the strongest level, so a lower number means a stronger level.
+    const opponentTier = opponent?.divisionTier ?? null;
+    const sameOrHigherLevel = opponentTier !== null && currentDivisionTier !== null && opponentTier <= currentDivisionTier;
+    const sameOrLowerLevel = opponentTier !== null && currentDivisionTier !== null && opponentTier >= currentDivisionTier;
+    const apex = sameOrHigherLevel && top15ByTier.has(opponentTeamNo);
+    const floor = sameOrLowerLevel && bottom15ByTier.has(opponentTeamNo);
 
     const outperformer = powerGap > 0;
     const stumble = powerGap < 0;

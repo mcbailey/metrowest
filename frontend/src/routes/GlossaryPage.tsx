@@ -56,7 +56,7 @@ export function GlossaryPage() {
 
         <article className="glossary-item">
           <h3>Quality Wins</h3>
-          <p>Wins with extra value: beating stronger opponents, top-tier opponents, or teams rated above you.</p>
+          <p>Wins with extra value: beating a team from a stronger division, one of the best teams at your division level or above, or a team rated above you.</p>
         </article>
 
         <article className="glossary-item">
