@@ -16,6 +16,11 @@ on:
         default: false
   schedule:
     - cron: "0 11 * * *"
+    # Game days: Sundays every 30 minutes from 9am to midnight Eastern (14-23 UTC Sunday, 00-04 UTC Monday),
+    # so scores show up the same day. A run that finds nothing new stops without deploying.
+    # Minutes 7 and 37 avoid the top-of-the-hour rush, when GitHub delays or drops scheduled runs the most.
+    - cron: "7,37 14-23 * * 0"
+    - cron: "7,37 0-4 * * 1"
   push:
     branches:
       - main
