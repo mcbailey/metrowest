@@ -1,3 +1,4 @@
+import { teamParams, track } from "../analytics";
 import { useFavorites } from "../favorites";
 
 /** Adds or removes a team from "My teams". */
@@ -9,7 +10,10 @@ export function StarButton({ season, teamno, name }: { season: string; teamno: s
       type="button"
       className={`star-btn ${on ? "star-on" : ""}`}
       aria-pressed={on}
-      onClick={() => toggle({ season, teamno, name })}
+      onClick={() => {
+        track(on ? "favorite_remove" : "favorite_add", { ...teamParams(teamno, name), season });
+        toggle({ season, teamno, name });
+      }}
     >
       {on ? "★ In My teams" : "☆ Add to My teams"}
     </button>

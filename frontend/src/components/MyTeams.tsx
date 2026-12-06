@@ -48,7 +48,7 @@ export function MyTeams() {
           return (
             <article className="my-team" key={f.teamno}>
               <div className="my-team-head">
-                <Link className="team-link" to={teamPath(f.season, f.teamno, f.name)}>
+                <Link className="team-link" to={teamPath(f.season, f.teamno, f.name)} data-track="my_teams_open">
                   <strong>
                     <TeamName name={t?.team_name ?? f.name} />
                   </strong>

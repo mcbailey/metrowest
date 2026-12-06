@@ -1,4 +1,5 @@
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
+import { teamParams, track } from "../analytics";
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { loadJson } from "../data";
 import { ProgramHistory } from "../components/ProgramHistory";
@@ -1240,7 +1241,10 @@ export function TeamPage() {
             key={t.id}
             className={`tab ${tab === t.id ? "tab-active" : ""}`}
             aria-current={tab === t.id ? "page" : undefined}
-            onClick={() => navigate({ hash: t.id === "overview" ? "" : t.id }, { replace: true, state: location.state })}
+            onClick={() => {
+              if (t.id !== tab) track("team_tab", { ...teamParams(team.teamno, team.team_name), tab: t.id });
+              navigate({ hash: t.id === "overview" ? "" : t.id }, { replace: true, state: location.state });
+            }}
           >
             {t.label}
           </button>
@@ -1260,7 +1264,14 @@ export function TeamPage() {
                 </>
               ) : null}
               <p className="meta compact">
-                <button type="button" className="link-button" onClick={() => navigate({ hash: "games" }, { replace: true, state: location.state })}>
+                <button
+                  type="button"
+                  className="link-button"
+                  onClick={() => {
+                    track("full_schedule_click", teamParams(team.teamno, team.team_name));
+                    navigate({ hash: "games" }, { replace: true, state: location.state });
+                  }}
+                >
                   Full schedule →
                 </button>
               </p>
@@ -1521,7 +1532,10 @@ export function TeamPage() {
                 Team
                 <select
                   value={selectedCompareTeam}
-                  onChange={(e) => setSelectedCompareTeam(e.target.value)}
+                  onChange={(e) => {
+                    track("compare_select", { ...teamParams(team.teamno, team.team_name), to_team_id: e.target.value });
+                    setSelectedCompareTeam(e.target.value);
+                  }}
                   disabled={!compareTeams.length}
                 >
                   {compareTeams.map((t) => (
@@ -1579,7 +1593,10 @@ export function TeamPage() {
                 Team
                 <select
                   value={selectedConnectionTeam}
-                  onChange={(e) => setSelectedConnectionTeam(e.target.value)}
+                  onChange={(e) => {
+                    track("connection_select", { ...teamParams(team.teamno, team.team_name), to_team_id: e.target.value });
+                    setSelectedConnectionTeam(e.target.value);
+                  }}
                   disabled={connectionLoading || !connectionTeamOptions.length}
                 >
                   {connectionTeamOptions.map((opt) => (

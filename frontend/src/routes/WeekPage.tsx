@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { track } from "../analytics";
 import { Link, useSearchParams } from "react-router-dom";
 import { GameList } from "../components/GameList";
 import { TeamName } from "../components/TeamName";
@@ -114,6 +115,7 @@ export function WeekPage() {
     return [...names.entries()].sort((a, b) => a[1].localeCompare(b[1]));
   }, [weekend, teams]);
   const setTown = (value: string) => {
+    track("week_filter", { filter: value === "mine" ? "my_teams" : value ? "town" : "all", town: value && value !== "mine" ? value : undefined });
     const nextParams = new URLSearchParams(params);
     if (value) nextParams.set("town", value);
     else nextParams.delete("town");

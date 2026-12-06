@@ -75,7 +75,13 @@ export function TeamSearch({ season, seasonLabel, autoFocus = false, compact = f
           {teams !== null && !shown.length ? <li className="meta">No teams match “{query.trim()}”.</li> : null}
           {shown.map((t) => (
             <li key={t.teamno}>
-              <Link to={teamPath(season, t.teamno, t.name)} onClick={() => setQuery("")}>
+              <Link
+                to={teamPath(season, t.teamno, t.name)}
+                onClick={() => setQuery("")}
+                data-track="search_select"
+                data-track-query-length={String(query.trim().length)}
+                data-track-search-box={compact ? "header" : "page"}
+              >
                 <span className="result-name">
                   <TeamName name={t.name} />
                 </span>
