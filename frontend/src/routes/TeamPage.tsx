@@ -440,7 +440,6 @@ async function computeInsights(team: TeamData, season: string): Promise<TeamInsi
     return null;
   }
 
-  const ownBaseline = divisionBaselineByNo.get(divisionno);
 
   const top15ByTier = new Set<string>();
   const bottom15ByTier = new Set<string>();
@@ -557,22 +556,15 @@ async function computeInsights(team: TeamData, season: string): Promise<TeamInsi
     const opponentPower = opponent?.team.power ?? 1500;
     const powerGap = opponentPower - team.summary.power;
 
-    const giantKiller =
-      ownBaseline !== undefined &&
-      opponent?.divisionBaseline !== null &&
-      opponent?.divisionBaseline !== undefined &&
-      opponent.divisionBaseline > ownBaseline;
-
-    const dropLoss =
-      ownBaseline !== undefined &&
-      opponent?.divisionBaseline !== null &&
-      opponent?.divisionBaseline !== undefined &&
-      opponent.divisionBaseline < ownBaseline;
+    // Division 1 is the strongest level, so a lower number means a stronger level.
+    // Groups within one level (D6J, D6K) are the same level: early-season rating gaps between them are noise.
+    const opponentTier = opponent?.divisionTier ?? null;
+    const bothTiers = opponentTier !== null && currentDivisionTier !== null;
+    const giantKiller = bothTiers && opponentTier < currentDivisionTier;
+    const dropLoss = bothTiers && opponentTier > currentDivisionTier;
 
     // Top/bottom of a division level only matters against a level at least as strong (for wins) or
     // no stronger (for losses) than the team's own: beating the best Division 5 team is no feat for Division 3.
-    // Division 1 is the strongest level, so a lower number means a stronger level.
-    const opponentTier = opponent?.divisionTier ?? null;
     const sameOrHigherLevel = opponentTier !== null && currentDivisionTier !== null && opponentTier <= currentDivisionTier;
     const sameOrLowerLevel = opponentTier !== null && currentDivisionTier !== null && opponentTier >= currentDivisionTier;
     const apex = sameOrHigherLevel && top15ByTier.has(opponentTeamNo);
@@ -1436,7 +1428,7 @@ export function TeamPage() {
             <section className="panel">
               <h3>Coach Insights</h3>
               <p className="meta compact">
-                Quality win rules: higher-division baseline win, top-15% opponent in their division tier, or beating a higher current-power opponent. Upset loss rules: lower-division baseline loss, bottom-15% opponent in their division tier, or losing to a lower current-power opponent. Upset-loss tags are skipped for losses by 5 or fewer points and for losses to top-25% opponents overall.
+                Quality win rules: beating a team from a stronger division level, top-15% opponent in their division tier, or beating a higher current-power opponent. Upset loss rules: losing to a team from a weaker division level, bottom-15% opponent in their division tier, or losing to a lower current-power opponent. Upset-loss tags are skipped for losses by 5 or fewer points and for losses to top-25% opponents overall.
               </p>
               <div className="summary-grid">
                 <div>
