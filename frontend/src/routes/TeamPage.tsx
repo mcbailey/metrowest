@@ -1223,7 +1223,7 @@ export function TeamPage() {
             </p>
           </div>
         </div>
-        {seasonEntry?.is_current ? <StarButton season={activeSeason} teamno={team.teamno} name={team.team_name} /> : null}
+        {seasonEntry?.is_current ? <StarButton season={activeSeason} teamno={team.teamno} name={team.team_name} level={team.summary} /> : null}
       </section>
 
       <nav className="tabs" aria-label="Team sections">
@@ -1234,7 +1234,7 @@ export function TeamPage() {
             className={`tab ${tab === t.id ? "tab-active" : ""}`}
             aria-current={tab === t.id ? "page" : undefined}
             onClick={() => {
-              if (t.id !== tab) track("team_tab", { ...teamParams(team.teamno, team.team_name), tab: t.id });
+              if (t.id !== tab) track("team_tab", { ...teamParams(team.teamno, team.team_name, team.summary), tab: t.id });
               navigate({ hash: t.id === "overview" ? "" : t.id }, { replace: true, state: location.state });
             }}
           >
@@ -1260,7 +1260,7 @@ export function TeamPage() {
                   type="button"
                   className="link-button"
                   onClick={() => {
-                    track("full_schedule_click", teamParams(team.teamno, team.team_name));
+                    track("full_schedule_click", teamParams(team.teamno, team.team_name, team.summary));
                     navigate({ hash: "games" }, { replace: true, state: location.state });
                   }}
                 >
@@ -1525,7 +1525,7 @@ export function TeamPage() {
                 <select
                   value={selectedCompareTeam}
                   onChange={(e) => {
-                    track("compare_select", { ...teamParams(team.teamno, team.team_name), to_team_id: e.target.value });
+                    track("compare_select", { ...teamParams(team.teamno, team.team_name, team.summary), to_team_id: e.target.value });
                     setSelectedCompareTeam(e.target.value);
                   }}
                   disabled={!compareTeams.length}
@@ -1586,7 +1586,7 @@ export function TeamPage() {
                 <select
                   value={selectedConnectionTeam}
                   onChange={(e) => {
-                    track("connection_select", { ...teamParams(team.teamno, team.team_name), to_team_id: e.target.value });
+                    track("connection_select", { ...teamParams(team.teamno, team.team_name, team.summary), to_team_id: e.target.value });
                     setSelectedConnectionTeam(e.target.value);
                   }}
                   disabled={connectionLoading || !connectionTeamOptions.length}

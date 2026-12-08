@@ -2,6 +2,7 @@
  * Click and interaction events sent to Google Analytics (the gtag in index.html).
  * Only public facts about teams/pages are sent: never search text or anything a visitor types.
  */
+import { genderLabel, gradeLabel } from "./season";
 import { teamDisplayName } from "./seoText";
 
 declare global {
@@ -27,12 +28,16 @@ export function track(event: string, params: Params = {}): void {
   if (import.meta.env.DEV) console.debug("[track]", event, clean);
 }
 
-/** Team fields shared by every team event: id, display name, division code ("D5Y"). */
-export function teamParams(teamno: string | null | undefined, name: string | null | undefined): Params {
+/** The grade a team plays in, if known: grade number and gender ("M"/"F"). */
+export type TeamGrade = { grade?: number | null; gender?: "M" | "F" | null } | null | undefined;
+
+/** Team fields shared by every team event: id, display name, division code ("D5Y"), grade ("6th Girls"). */
+export function teamParams(teamno: string | null | undefined, name: string | null | undefined, level?: TeamGrade): Params {
   return {
     team_id: teamno ?? undefined,
     team_name: name ? teamDisplayName(name) : undefined,
     division: name ? /^([A-Za-z0-9/]+)-/.exec(name)?.[1] : undefined,
+    grade: level?.grade && level.gender ? `${gradeLabel(level.grade)} ${genderLabel(level.gender)}` : undefined,
   };
 }
 
