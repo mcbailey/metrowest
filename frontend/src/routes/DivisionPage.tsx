@@ -207,6 +207,7 @@ export function DivisionPage() {
       url: `${SEO_SITE_URL}${canonicalPath}`,
       isPartOf: { "@type": "WebSite", name: SEO_SITE_NAME, url: SEO_SITE_URL },
     },
+    ready: Boolean(display),
   });
 
   if (error) return <p className="error">{error}</p>;

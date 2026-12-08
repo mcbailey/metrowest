@@ -64,6 +64,7 @@ export function GymPage() {
       address: entry?.address ?? undefined,
       url: `${SEO_SITE_URL}/gyms/${slug}`,
     },
+    ready: Boolean(entry ?? gym),
   });
 
   const days = useMemo(() => {

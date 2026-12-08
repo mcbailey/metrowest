@@ -49,6 +49,7 @@ export function TownPage() {
       name: `${name} teams`,
       url: `${SEO_SITE_URL}/towns/${slug}`,
     },
+    ready: Boolean(town),
   });
 
   // Schedule for the latest season only (that is the one with games still to play).

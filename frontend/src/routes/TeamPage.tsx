@@ -743,6 +743,7 @@ export function TeamPage() {
     description: seoDescription,
     canonicalPath,
     jsonLd: seoJsonLd,
+    ready: Boolean(team && team.teamno === teamno),
   });
 
   useEffect(() => {

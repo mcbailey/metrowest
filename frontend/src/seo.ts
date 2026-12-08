@@ -10,6 +10,11 @@ type PageSeoInput = {
   description: string;
   canonicalPath: string;
   jsonLd?: JsonLdValue;
+  /**
+   * False while the page's data is still loading. The head is then left alone, so a visitor landing on a
+   * pre-rendered page keeps its real title (and Google Analytics records that) instead of a placeholder.
+   */
+  ready?: boolean;
 };
 
 function absoluteUrl(path: string): string {
@@ -83,6 +88,7 @@ export function useSiteSchema(): void {
 
 export function usePageSeo(input: PageSeoInput): void {
   useEffect(() => {
+    if (input.ready === false) return;
     const canonical = absoluteUrl(input.canonicalPath);
     document.title = input.title;
     upsertMetaByName("description", input.description);
@@ -98,5 +104,5 @@ export function usePageSeo(input: PageSeoInput): void {
     if (input.jsonLd) {
       upsertJsonLd("mwstats-page-schema", input.jsonLd);
     }
-  }, [input.canonicalPath, input.description, input.jsonLd, input.title]);
+  }, [input.canonicalPath, input.description, input.jsonLd, input.title, input.ready]);
 }

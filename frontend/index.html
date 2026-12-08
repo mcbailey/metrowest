@@ -10,6 +10,11 @@
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-9H5GYYQGPN"></script>
     <script>
+      // GitHub Pages serves pre-rendered pages at "/path/" (it redirects "/path" there), while links inside the
+      // app use "/path". Drop the trailing slash before analytics starts so each page is counted under one address.
+      if (location.pathname.length > 1 && location.pathname.endsWith("/")) {
+        history.replaceState(history.state, "", location.pathname.replace(/\/+$/, "") + location.search + location.hash);
+      }
       window.dataLayer = window.dataLayer || [];
       function gtag() {
         dataLayer.push(arguments);
