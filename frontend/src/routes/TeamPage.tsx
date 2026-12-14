@@ -40,6 +40,8 @@ type TeamInsights = {
   trendDelta: number;
   trendLabel: string;
   volatility: number;
+  /** False until the team (and enough of its division) has played VOLATILITY_MIN_GAMES games. */
+  volatilityKnown: boolean;
   divisionMedianVolatility: number;
   divisionMedianPower: number;
   quadrantLabel: string;
@@ -217,6 +219,9 @@ function trendLabel(delta: number): string {
   if (delta <= -4) return "Cooling off";
   return "Steady";
 }
+
+/** Game-to-game swings mean nothing over one or two games: one game has no spread at all. */
+const VOLATILITY_MIN_GAMES = 3;
 
 function quadrant(highPower: boolean, highVolatility: boolean): { label: string; meaning: string } {
   if (highPower && !highVolatility) {
@@ -600,8 +605,12 @@ async function computeInsights(team: TeamData, season: string): Promise<TeamInsi
   );
   const peerVolatility = peerVolatilityResults
     .filter((r): r is PromiseFulfilledResult<TeamData> => r.status === "fulfilled")
-    .map((r) => stdDev(finalGames(r.value.past_games).map((g) => g.teamScore - g.oppScore)))
+    .map((r) => finalGames(r.value.past_games).map((g) => g.teamScore - g.oppScore))
+    .filter((m) => m.length >= VOLATILITY_MIN_GAMES)
+    .map(stdDev)
     .filter((v) => Number.isFinite(v));
+  // Compare only against peers with enough games, and only once at least two of them qualify.
+  const volatilityKnown = margins.length >= VOLATILITY_MIN_GAMES && peerVolatility.length >= 2;
 
   const powerValues = inDivision.rankings.map((t) => t.power).filter((v) => Number.isFinite(v));
   const volatilityValues = peerVolatility.length ? peerVolatility : [volatility];
@@ -613,7 +622,15 @@ async function computeInsights(team: TeamData, season: string): Promise<TeamInsi
   const volatilityMin = volatilityValues.length ? Math.min(...volatilityValues) : volatility;
   const volatilityMax = volatilityValues.length ? Math.max(...volatilityValues) : volatility;
 
-  const q = quadrant(team.summary.power >= divisionMedianPower, volatility >= divisionMedianVolatility);
+  const highPower = team.summary.power >= divisionMedianPower;
+  const q = volatilityKnown
+    ? quadrant(highPower, volatility > divisionMedianVolatility)
+    : {
+        label: "Too early to tell",
+        meaning: `needs ${VOLATILITY_MIN_GAMES}+ games to judge consistency; power so far is ${
+          highPower ? "above" : "below"
+        } the division middle`,
+      };
 
   return {
     offenseDelta,
@@ -628,6 +645,7 @@ async function computeInsights(team: TeamData, season: string): Promise<TeamInsi
     trendDelta,
     trendLabel: trendLabel(trendDelta),
     volatility,
+    volatilityKnown,
     divisionMedianVolatility,
     divisionMedianPower,
     quadrantLabel: q.label,
@@ -1453,8 +1471,15 @@ export function TeamPage() {
                   <span className="metric-note"> ({signed(insights.trendDelta)} margin vs season avg)</span>
                 </div>
                 <div>
-                  Volatility: {insights.volatility.toFixed(1)}
-                  <span className="metric-note"> (division median {insights.divisionMedianVolatility.toFixed(1)})</span>
+                  Volatility:{" "}
+                  {insights.volatilityKnown ? (
+                    <>
+                      {insights.volatility.toFixed(1)}
+                      <span className="metric-note"> (division median {insights.divisionMedianVolatility.toFixed(1)})</span>
+                    </>
+                  ) : (
+                    <span className="metric-note">not enough games yet</span>
+                  )}
                 </div>
                 <div>
                   Quadrant: {insights.quadrantLabel}
@@ -1469,6 +1494,12 @@ export function TeamPage() {
               <div className="quadrant-block">
                 <h4>Quadrant Map</h4>
                 <p className="meta compact">Right = higher power. Top = lower volatility (more predictable).</p>
+                {!insights.volatilityKnown ? (
+                  <p className="meta compact">
+                    The map fills in once teams have played {VOLATILITY_MIN_GAMES} games. Before that, no team has a
+                    track record of steady or swingy results.
+                  </p>
+                ) : (
                 <div className="quadrant-map" style={quadrantStyle}>
                   <div className="quad-cell quad-floor">
                     <strong>Floor-Raiser</strong>
@@ -1488,6 +1519,7 @@ export function TeamPage() {
                   </div>
                   <div className="team-marker" title={`${team.team_name}: ${insights.quadrantLabel}`} />
                 </div>
+                )}
               </div>
             </section>
           ) : null}
