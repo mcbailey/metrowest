@@ -220,6 +220,9 @@ function trendLabel(delta: number): string {
   return "Steady";
 }
 
+/** Power points between two teams before one counts as the clear favorite (about 60/40 on the rating scale). */
+const CLEAR_POWER_GAP = 75;
+
 /** Game-to-game swings mean nothing over one or two games: one game has no spread at all. */
 const VOLATILITY_MIN_GAMES = 3;
 
@@ -575,8 +578,9 @@ async function computeInsights(team: TeamData, season: string): Promise<TeamInsi
     const apex = sameOrHigherLevel && top15ByTier.has(opponentTeamNo);
     const floor = sameOrLowerLevel && bottom15ByTier.has(opponentTeamNo);
 
-    const outperformer = powerGap > 0;
-    const stumble = powerGap < 0;
+    // Only a clear rating gap counts: a few power points apart is a coin flip, not an upset.
+    const outperformer = powerGap >= CLEAR_POWER_GAP;
+    const stumble = powerGap <= -CLEAR_POWER_GAP;
 
     if (g.teamScore > g.oppScore && (giantKiller || apex || outperformer)) {
       qualityWins += 1;
@@ -1447,7 +1451,7 @@ export function TeamPage() {
             <section className="panel">
               <h3>Coach Insights</h3>
               <p className="meta compact">
-                Quality win rules: beating a team from a stronger division level, top-15% opponent in their division tier, or beating a higher current-power opponent. Upset loss rules: losing to a team from a weaker division level, bottom-15% opponent in their division tier, or losing to a lower current-power opponent. Upset-loss tags are skipped for losses by 5 or fewer points and for losses to top-25% opponents overall.
+                Quality win rules: beating a team from a stronger division level, top-15% opponent in their division tier, or beating an opponent rated at least {CLEAR_POWER_GAP} power points higher. Upset loss rules: losing to a team from a weaker division level, bottom-15% opponent in their division tier, or losing to an opponent rated at least {CLEAR_POWER_GAP} power points lower. Upset-loss tags are skipped for losses by 5 or fewer points and for losses to top-25% opponents overall.
               </p>
               <div className="summary-grid">
                 <div>

@@ -56,12 +56,12 @@ export function GlossaryPage() {
 
         <article className="glossary-item">
           <h3>Quality Wins</h3>
-          <p>Wins with extra value: beating a team from a stronger division, one of the best teams at your division level or above, or a team rated above you.</p>
+          <p>Wins with extra value: beating a team from a stronger division, one of the best teams at your division level or above, or a team rated clearly above you (75+ power points).</p>
         </article>
 
         <article className="glossary-item">
           <h3>Upset Losses</h3>
-          <p>Losses to opponents you were expected to beat. Close losses (5 or fewer) and losses to top-25% teams are not tagged.</p>
+          <p>Losses to opponents you were clearly expected to beat: a weaker division, one of the weakest teams at your level, or a team rated 75+ power points below you. Close losses (5 or fewer) and losses to top-25% teams are not tagged.</p>
         </article>
 
         <article className="glossary-item">
