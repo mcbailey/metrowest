@@ -63,6 +63,7 @@ export function PlayoffsPage() {
     description: `${title}: brackets, seeds, and results for every playoff group.`,
     canonicalPath,
     jsonLd: { "@context": "https://schema.org", "@type": "CollectionPage", name: title, url: `${SEO_SITE_URL}${canonicalPath}` },
+    ready: Boolean(season),
   });
 
   if (!yrseason || !gender || grade === null) return <Navigate to="/" replace />;

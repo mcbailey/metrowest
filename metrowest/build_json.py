@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from .config import RANKING_CONFIG, SCRAPE_CONFIG
-from .db import connect_db, init_db, latest_snapshot_date, list_seasons
+from .db import connect_db, former_team_names, init_db, latest_snapshot_date, list_seasons
 from .schedule import (
     gym_directory,
     season_games,
@@ -164,10 +164,14 @@ def _playoff_data(conn, yrseason: str) -> tuple[dict[str, list[dict]], dict[tupl
     return results, by_grade
 
 
-def _write_playoffs(conn, out_dir: Path, yrseason: str) -> tuple[dict[str, list[dict]], set[tuple[str, int]]]:
+def _write_playoffs(conn, out_dir: Path, yrseason: str, known_teams: set[str]) -> tuple[dict[str, list[dict]], set[tuple[str, int]]]:
     """Write {season}/playoffs/{gender}/{grade}.json; return each team's playoff results and which groups have brackets."""
     results, by_grade = _playoff_data(conn, yrseason)
     for (gender, grade), payload in by_grade.items():
+        # Undecided slots ("Seed #4") carry placeholder numbers like -1; only real teams have a page to link to.
+        for team in (t for group in payload for game in group["games"] for t in game["teams"]):
+            if team["teamno"] not in known_teams:
+                team["teamno"] = None
         _write_json(
             out_dir / yrseason / "playoffs" / gender / f"{grade}.json",
             {"yrseason": yrseason, "gender": gender, "grade": grade, "groups": payload},
@@ -280,7 +284,7 @@ def _build_season(
         for r in rows
     }
 
-    playoff_results, playoff_groups_present = _write_playoffs(conn, out_dir, yrseason)
+    playoff_results, playoff_groups_present = _write_playoffs(conn, out_dir, yrseason, set(teams_meta))
 
     # Compact team list for the site-wide team/town search.
     search_rows = sorted(
@@ -342,6 +346,7 @@ def _build_season(
         )
     )
 
+    former_names = former_team_names(conn, yrseason)
     by_team: dict[str, dict[str, list[dict]]] = {t: {"past": [], "future": []} for t in teams_meta}
     for row in linked_games:
         game = dict(row)
@@ -421,7 +426,8 @@ def _build_season(
             "opponent_score": opp_score,
             "status": final_status,
             "is_home": is_home_value,
-            "opponent_teamno": str(opp_teamno) if opp_teamno not in (None, "") else None,
+            # Only teams with a page here: out-of-league opponents have a number but nothing to link to.
+            "opponent_teamno": str(opp_teamno) if str(opp_teamno) in teams_meta else None,
             "opponent_name": opponent_name,
             "forfeit": str(raw.get("forfeitgame") or "").upper() == "YES",
             "venue": venue_by_game.get(game["gameno"]),
@@ -465,6 +471,7 @@ def _build_season(
             "snapshot_date": snapshot_date,
             "teamno": tid,
             "team_name": teams_meta[tid]["name"],
+            "former_names": former_names.get(tid, []),
             "town": canonical_town(teams_meta[tid]["town"]),
             "town_slug": town_slug(teams_meta[tid]["town"]),
             "class_of": class_of(yrseason, summary["grade"]) if summary["grade"] else None,

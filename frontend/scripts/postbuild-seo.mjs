@@ -61,7 +61,15 @@ const esc = (value) =>
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
-const link = (href, text) => `<a href="${esc(href)}">${esc(text)}</a>`;
+// Pages live at "<path>/"; without the slash GitHub Pages answers with a redirect.
+const link = (href, text) => `<a href="${esc(href.endsWith("/") ? href : `${href}/`)}">${esc(text)}</a>`;
+// Season -> team number -> page address, for every team that has a page.
+const teamPages = new Map();
+/** A team's name, linked to its page if it has one (out-of-league opponents and bracket placeholders don't). */
+const teamLink = (yr, teamno, text) => {
+  const target = teamPages.get(yr)?.get(String(teamno));
+  return target ? link(target, text) : esc(text);
+};
 const record = (t) => `${t.wins}-${t.losses}${t.ties ? `-${t.ties}` : ""}`;
 const canonicalUrl = (p) => `${SITE_URL}${p === "/" ? "/" : `${p}/`}`;
 
@@ -122,7 +130,7 @@ function rankingsTable(teams, yr) {
   const rows = teams
     .map(
       (t) =>
-        `<tr><td>${t.rank}</td><td>${link(teamPath(yr, t.teamno, t.name), t.name)}</td><td>${record(t)}</td><td>${Number(
+        `<tr><td>${t.rank}</td><td>${teamLink(yr, t.teamno, t.name)}</td><td>${record(t)}</td><td>${Number(
           t.power
         ).toFixed(1)}</td></tr>`
     )
@@ -209,7 +217,7 @@ async function buildSeasonPages(index, season) {
               .map((x) => {
                 const [a, b] = x.teams;
                 const side = (t) =>
-                  `${t.seed ? `(${t.seed}) ` : ""}${t.teamno ? link(teamPath(yr, t.teamno, t.name), t.name) : esc(t.name ?? "TBD")}${
+                  `${t.seed ? `(${t.seed}) ` : ""}${teamLink(yr, t.teamno, t.name ?? "TBD")}${
                     t.score !== null && t.score !== undefined ? ` ${t.score}` : ""
                   }`;
                 return `<li>Round ${x.round}: ${side(a)} vs ${side(b)}</li>`;
@@ -238,9 +246,7 @@ async function buildSeasonPages(index, season) {
     const games = team.past_games
       .map(
         (g) =>
-          `<tr><td>${esc(g.date ?? "TBD")}</td><td>${
-            g.opponent_teamno ? link(teamPath(yr, g.opponent_teamno, g.opponent_name), g.opponent_name) : esc(g.opponent_name)
-          }</td><td>${g.team_score ?? ""}-${g.opponent_score ?? ""}</td></tr>`
+          `<tr><td>${esc(g.date ?? "TBD")}</td><td>${teamLink(yr, g.opponent_teamno, g.opponent_name)}</td><td>${g.team_score ?? ""}-${g.opponent_score ?? ""}</td></tr>`
       )
       .join("");
     const playoffs = (team.playoffs ?? []).map((p) => `<li>${esc(p.result)}, ${esc(p.group_name)}</li>`).join("");
@@ -277,7 +283,21 @@ async function buildSeasonPages(index, season) {
     // Team URLs once ended in the division code (".../44157-holliston-wing-white-d5q"); a bare team number
     // should also find the team.
     redirects.set(teamPath(yr, team.teamno, null), urlPath);
-    if (s.division_tag) redirects.set(`${urlPath}-${slugify(s.division_tag)}`, urlPath);
+    const tag = s.division_tag ? `-${slugify(s.division_tag)}` : "";
+    if (tag) redirects.set(`${urlPath}${tag}`, urlPath);
+    // Combined programs were once listed under one town ("sudbury-blue" for "lincoln-sudbury-blue"), and teams
+    // get renamed during the season.
+    const oldPaths = (team.former_names ?? []).map((name) => teamPath(yr, team.teamno, name));
+    const nameSlug = urlPath.slice(teamPath(yr, team.teamno, null).length + 1);
+    for (const [alias, town] of Object.entries(TOWN_ALIASES)) {
+      if (town.includes(`-${alias}`) && (nameSlug === town || nameSlug.startsWith(`${town}-`))) {
+        oldPaths.push(`${teamPath(yr, team.teamno, null)}-${alias}${nameSlug.slice(town.length)}`);
+      }
+    }
+    for (const old of oldPaths) {
+      redirects.set(old, urlPath);
+      if (tag) redirects.set(`${old}${tag}`, urlPath);
+    }
   }
 }
 
@@ -332,7 +352,7 @@ async function buildTownPages() {
     const rows = latest
       .map(
         (x) =>
-          `<tr><td>${ordinal(x.grade)} ${genderLabel(x.gender)}</td><td>${link(teamPath(x.yrseason, x.teamno, x.name), x.name)}</td><td>${esc(
+          `<tr><td>${ordinal(x.grade)} ${genderLabel(x.gender)}</td><td>${teamLink(x.yrseason, x.teamno, x.name)}</td><td>${esc(
             x.division_tag ?? ""
           )}</td><td>${x.rank}</td><td>${record(x)}</td></tr>`
       )
@@ -394,7 +414,7 @@ function weekBody(week) {
   const side = (g, key) => {
     const team = week.teams.get(g[key]);
     const name = team
-      ? link(teamPath(week.yr, team.teamno, team.name), teamDisplayName(team.name))
+      ? teamLink(week.yr, team.teamno, teamDisplayName(team.name))
       : esc(teamDisplayName(g[`${key}_name`]) || "TBD");
     const score = g[`${key}_score`];
     return g.final && score !== null ? `${name} ${score}` : name;
@@ -463,6 +483,10 @@ async function main() {
   const index = await readJson(path.join(DATA_DIR, "index.json"));
   const current = index.seasons.find((s) => s.yrseason === index.current) ?? index.seasons[0];
 
+  for (const { yrseason } of index.seasons) {
+    const search = await readJsonIfExists(path.join(DATA_DIR, yrseason, "search.json"));
+    teamPages.set(yrseason, new Map((search?.teams ?? []).map((t) => [t.teamno, teamPath(yrseason, t.teamno, t.name)])));
+  }
   const week = current ? await loadWeek(current.yrseason) : null;
 
   addPage({

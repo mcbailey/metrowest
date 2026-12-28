@@ -49,6 +49,13 @@ def init_db(conn: sqlite3.Connection) -> None:
           updated_at TEXT NOT NULL,
           FOREIGN KEY(divisionno) REFERENCES divisions(divisionno)
         );
+        -- Names a team had earlier in the season: its page address contains the name, so old addresses redirect.
+        CREATE TABLE IF NOT EXISTS team_former_names(
+          teamno TEXT NOT NULL,
+          name TEXT NOT NULL,
+          PRIMARY KEY(teamno, name)
+        );
+
         CREATE INDEX IF NOT EXISTS idx_teams_divisionno ON teams(divisionno);
         CREATE INDEX IF NOT EXISTS idx_teams_yr_g_g ON teams(yrseason, gender, grade);
 
@@ -288,6 +295,10 @@ def upsert_team(
     mw_points: int | None = None,
 ) -> None:
     conn.execute(
+        "INSERT OR IGNORE INTO team_former_names(teamno, name) SELECT teamno, name FROM teams WHERE teamno = ? AND name <> ?",
+        (teamno, name),
+    )
+    conn.execute(
         """
         INSERT INTO teams(teamno, yrseason, grade, gender, divisionno, town, name, mw_rating, mw_points, updated_at)
         VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -304,6 +315,18 @@ def upsert_team(
         """,
         (teamno, yrseason, grade, gender, divisionno, town, name, mw_rating, mw_points, now_iso()),
     )
+
+
+def former_team_names(conn: sqlite3.Connection, yrseason: str) -> dict[str, list[str]]:
+    """Earlier names of the season's renamed teams, by team number."""
+    out: dict[str, list[str]] = {}
+    for row in conn.execute(
+        """SELECT f.teamno, f.name FROM team_former_names f JOIN teams t ON t.teamno = f.teamno
+           WHERE t.yrseason = ? AND f.name <> t.name ORDER BY f.teamno, f.name""",
+        (yrseason,),
+    ):
+        out.setdefault(row[0], []).append(row[1])
+    return out
 
 
 def upsert_game(conn: sqlite3.Connection, game: dict[str, Any]) -> None:

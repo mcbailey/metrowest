@@ -2,7 +2,7 @@ import sqlite3
 import unittest
 
 from metrowest.build_json import _playoff_data
-from metrowest.db import init_db, replace_playoffs
+from metrowest.db import former_team_names, init_db, replace_playoffs, upsert_team
 from metrowest.scrape import _bracket_name
 from metrowest.util import canonical_town, class_of, slugify, town_slug
 
@@ -56,6 +56,18 @@ class PlayoffResultTests(unittest.TestCase):
         results, _ = _playoff_data(self.conn, "2026")
         by_group = {r["group_name"]: r["result"] for r in results["A"]}
         self.assertEqual(by_group, {"6 Boys Group 5 North": "Won region", "6 Boys Group 5 Championship": "Runner-up"})
+
+
+class FormerNameTests(unittest.TestCase):
+    def test_renamed_team_keeps_its_old_names(self):
+        conn = sqlite3.connect(":memory:")
+        conn.row_factory = sqlite3.Row
+        init_db(conn)
+        for name in ("D4-Ashland", "D4-Ashland", "D4-Ashland (blue)"):
+            upsert_team(conn, "1", "2027", 7, "F", "9", None, name)
+        self.assertEqual(former_team_names(conn, "2027"), {"1": ["D4-Ashland"]})
+        upsert_team(conn, "1", "2027", 7, "F", "9", None, "D4-Ashland")
+        self.assertEqual(former_team_names(conn, "2027"), {"1": ["D4-Ashland (blue)"]})
 
 
 class HelperTests(unittest.TestCase):
