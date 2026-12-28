@@ -21,8 +21,6 @@ type SortKey =
   | "subgroup"
   | "name"
   | "wins"
-  | "losses"
-  | "ties"
   | "sos"
   | "power"
   | "mw_rating"
@@ -40,7 +38,7 @@ function avg(value: number, games: number): number {
 }
 
 function defaultDirFor(key: SortKey): SortDir {
-  if (key === "name" || key === "subgroup" || key === "rank" || key === "losses") {
+  if (key === "name" || key === "subgroup" || key === "rank") {
     return "asc";
   }
   return "desc";
@@ -86,13 +84,6 @@ export function RankingsTable({ teams, showGroup = false, season }: Props) {
         case "wins":
           cmp = a.wins - b.wins;
           if (cmp === 0) cmp = b.losses - a.losses;
-          break;
-        case "losses":
-          cmp = a.losses - b.losses;
-          if (cmp === 0) cmp = b.wins - a.wins;
-          break;
-        case "ties":
-          cmp = a.ties - b.ties;
           break;
         case "sos":
           cmp = (a.sos_adj ?? a.sos) - (b.sos_adj ?? b.sos);
@@ -153,7 +144,7 @@ export function RankingsTable({ teams, showGroup = false, season }: Props) {
               </button>
             </th>
             {showGroup ? (
-              <th>
+              <th className="col-div">
                 <button type="button" className="sort-btn" onClick={() => setSort("subgroup")}>
                   Div <span>{arrow("subgroup")}</span>
                 </button>
@@ -165,18 +156,8 @@ export function RankingsTable({ teams, showGroup = false, season }: Props) {
               </button>
             </th>
             <th>
-              <button type="button" className="sort-btn" onClick={() => setSort("wins")}>
-                W <span>{arrow("wins")}</span>
-              </button>
-            </th>
-            <th>
-              <button type="button" className="sort-btn" onClick={() => setSort("losses")}>
-                L <span>{arrow("losses")}</span>
-              </button>
-            </th>
-            <th>
-              <button type="button" className="sort-btn" onClick={() => setSort("ties")}>
-                T <span>{arrow("ties")}</span>
+              <button type="button" className="sort-btn" onClick={() => setSort("wins")} title="Wins, losses and ties">
+                W-L-T <span>{arrow("wins")}</span>
               </button>
             </th>
             <th>
@@ -231,15 +212,17 @@ export function RankingsTable({ teams, showGroup = false, season }: Props) {
             return (
               <tr key={team.teamno}>
                 <td>{team.rank}</td>
-                {showGroup ? <td>{team.subgroup ?? "-"}</td> : null}
+                {showGroup ? <td className="col-div">{team.subgroup ?? "-"}</td> : null}
                 <td className="col-team">
                   <Link to={teamPath(season, team.teamno, team.name)} state={{ from: location.pathname }} className="team-link">
                     <TeamName name={team.name} tag={false} />
                   </Link>
+                  {/* Phones drop the Div column and show the division here instead. */}
+                  {showGroup && team.subgroup ? <span className="team-div">{team.subgroup}</span> : null}
                 </td>
-                <td>{team.wins}</td>
-                <td>{team.losses}</td>
-                <td>{team.ties}</td>
+                <td>
+                  {team.wins}-{team.losses}-{team.ties}
+                </td>
                 <td>{sosValue(team).toFixed(1)}</td>
                 <td>{team.power.toFixed(1)}</td>
                 <td>{team.mw_rating === null || team.mw_rating === undefined ? "-" : team.mw_rating.toFixed(1)}</td>

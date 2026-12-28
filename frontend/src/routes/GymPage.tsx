@@ -88,7 +88,7 @@ export function GymPage() {
         </Link>
       </p>
       <section className="panel">
-        <h2>{name}</h2>
+        <h1>{name}</h1>
         {address ? (
           <p className="meta">
             {address} ·{" "}

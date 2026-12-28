@@ -147,6 +147,7 @@ Path-based URLs (old query-string links redirect):
 - `/2025-26/boys/6th`, `/2025-26/boys/6th/division-1`, `/2025-26/boys/6th/d1h`: rankings
 - `/2025-26/team/44192-parkway-red`: team page (tabs: overview, games, insights, compare, history)
 - `/2025-26/playoffs/boys/6th`: playoff brackets
+- `/week`: schedule and scores, opening on today (`?date=` picks a week by its Saturday, `?day=` a date or `all`, `?town=` a town)
 - `/towns`, `/towns/natick`: town pages, including "follow a class" (the same graduating class across seasons)
 
 `frontend/scripts/postbuild-seo.mjs` pre-renders an `index.html` for every one of these pages (title, description,

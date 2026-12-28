@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { track } from "../analytics";
 import { Link, useSearchParams } from "react-router-dom";
+import { CompactSelect } from "../components/Filters";
 import { GameList } from "../components/GameList";
 import { TeamName } from "../components/TeamName";
 import { useFavorites } from "../favorites";
@@ -8,8 +9,8 @@ import { useSeasonTeams } from "../components/useSeasonTeams";
 import { loadJsonCached } from "../data";
 import { teamPath } from "../paths";
 import { currentSeason, findSeason, genderLabel, gradeLabel, todayIso } from "../season";
-import { officialTownName } from "../seoText";
-import { SEO_SITE_NAME, SEO_SITE_URL, usePageSeo } from "../seo";
+import { officialTownName, WEEK_DESCRIPTION, WEEK_HEADING, WEEK_TITLE } from "../seoText";
+import { SEO_SITE_URL, usePageSeo } from "../seo";
 import type { IndexData, ScheduleGame, SearchTeam, WeekendData, WeekendsIndex } from "../types";
 
 /** Saturday of the Monday-Sunday week that `day` belongs to (week files are keyed by their Saturday). */
@@ -26,6 +27,23 @@ function weekStart(saturday: string): string {
   const d = new Date(`${saturday}T12:00:00`);
   d.setDate(d.getDate() - 5);
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+
+/** The seven dates, Monday to Sunday, of the week whose Saturday is `saturday`. */
+function daysOfWeek(saturday: string): string[] {
+  return [-5, -4, -3, -2, -1, 0, 1].map((offset) => {
+    const d = new Date(`${saturday}T12:00:00`);
+    d.setDate(d.getDate() + offset);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  });
+}
+
+function weekday(iso: string): string {
+  return new Date(`${iso}T12:00:00`).toLocaleDateString("en-US", { weekday: "short" });
+}
+
+function shortDate(iso: string): string {
+  return new Date(`${iso}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
 function winChance(a: number, b: number): number {
@@ -86,10 +104,10 @@ export function WeekPage() {
   }, [yrseason, saturday]);
 
   usePageSeo({
-    title: `This week's games | ${SEO_SITE_NAME}`,
-    description: "Every Metrowest youth basketball game this week, by grade, with gyms and close matchups to watch.",
+    title: WEEK_TITLE,
+    description: WEEK_DESCRIPTION,
     canonicalPath: "/week",
-    jsonLd: { "@context": "https://schema.org", "@type": "WebPage", name: "This week", url: `${SEO_SITE_URL}/week` },
+    jsonLd: { "@context": "https://schema.org", "@type": "WebPage", name: WEEK_HEADING, url: `${SEO_SITE_URL}/week` },
   });
 
   const mine = useMemo(() => new Set(favorites.filter((f) => f.season === yrseason).map((f) => f.teamno)), [favorites, yrseason]);
@@ -114,6 +132,34 @@ export function WeekPage() {
     }
     return [...names.entries()].sort((a, b) => a[1].localeCompare(b[1]));
   }, [weekend, teams]);
+
+  // The day shown: the one in the URL, else today (or the week's next day with games) in the current week, else
+  // the whole week.
+  const today = todayIso();
+  const weekDays = useMemo(() => (saturday ? daysOfWeek(saturday) : []), [saturday]);
+  const gameDays = weekDays.filter((d) => weekend?.games.some((g) => g.date === d));
+  const dayParam = params.get("day");
+  const day =
+    dayParam === "all" || (dayParam && gameDays.includes(dayParam))
+      ? dayParam
+      : weekDays.includes(today)
+        ? (gameDays.find((d) => d >= today) ?? gameDays[gameDays.length - 1] ?? "all")
+        : "all";
+  const dayGames = day === "all" ? games : games.filter((g) => g.date === day);
+  const countOn = (d: string) => games.filter((g) => g.date === d).length;
+  const setDay = (value: string) => {
+    track("week_filter", { filter: "day", day: value === "all" ? "all" : weekday(value) });
+    const nextParams = new URLSearchParams(params);
+    nextParams.set("day", value);
+    setParams(nextParams, { replace: true });
+  };
+  // The day buttons scroll sideways on phones: bring the selected one (Sunday is far right) into view.
+  const dayChips = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const row = dayChips.current;
+    const active = row?.querySelector<HTMLElement>(".chip-active");
+    if (row && active) row.scrollLeft = active.offsetLeft - row.offsetLeft - (row.clientWidth - active.offsetWidth) / 2;
+  }, [weekend, day]);
   const setTown = (value: string) => {
     track("week_filter", { filter: value === "mine" ? "my_teams" : value ? "town" : "all", town: value && value !== "mine" ? value : undefined });
     const nextParams = new URLSearchParams(params);
@@ -128,93 +174,137 @@ export function WeekPage() {
   const go = (sat: string) => {
     const nextParams = new URLSearchParams(params);
     nextParams.set("date", sat);
+    nextParams.delete("day");
     if (yrseason) nextParams.set("season", yrseason);
     setParams(nextParams);
   };
 
   if (!index || !season || !yrseason || !saturday) return <p>Loading…</p>;
 
-  const mon = new Date(`${saturday}T12:00:00`);
-  mon.setDate(mon.getDate() - 5);
-  const sun = new Date(`${saturday}T12:00:00`);
-  sun.setDate(sun.getDate() + 1);
-  const short = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-  const heading = `Week of ${short(mon)} – ${short(sun)}, ${sun.getFullYear()}`;
-  const grades = season.grades;
+  const weekLabel = `Week of ${shortDate(weekDays[0])} – ${shortDate(weekDays[6])}, ${weekDays[6].slice(0, 4)}`;
+  const genderOptions = [
+    { value: "ALL", label: "Boys & Girls" },
+    { value: "M", label: "Boys" },
+    { value: "F", label: "Girls" },
+  ];
+  const gradeOptions = [
+    { value: "ALL", label: "All grades" },
+    ...season.grades.map((g) => ({ value: String(g), label: gradeLabel(g) })),
+  ];
+  const pickGrade = (value: string) => setGrade(value === "ALL" ? "ALL" : Number(value));
 
   return (
     <div className="stack">
-      <section className="panel">
-        <div className="home-hero-head">
-          <div>
-            <h2>{heading}</h2>
-            <p className="meta compact">
-              {season.label} season
-              {weekend ? ` · ${weekend.games.length} games, Monday through Sunday` : ""}
-            </p>
-          </div>
-          <label className="season-picker">
-            Week
-            <select value={pos >= 0 ? saturday : ""} onChange={(e) => e.target.value && go(e.target.value)}>
-              {pos < 0 ? <option value="">Pick a week…</option> : null}
-              {list.map((w) => (
-                <option key={w.saturday} value={w.saturday}>
-                  Week of {weekStart(w.saturday)} ({w.games} games)
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-        <div className="link-row">
-          {prev ? (
-            <button type="button" className="chip" onClick={() => go(prev.saturday)}>
-              ← Week of {weekStart(prev.saturday)}
-            </button>
-          ) : null}
-          {next ? (
-            <button type="button" className="chip" onClick={() => go(next.saturday)}>
-              Week of {weekStart(next.saturday)} →
-            </button>
-          ) : null}
-        </div>
-        <label className="season-picker">
-          Town
-          <select value={town} onChange={(e) => setTown(e.target.value)}>
-            <option value="">All towns</option>
-            {mine.size ? <option value="mine">★ My teams</option> : null}
-            {townOptions.map(([slug, name]) => (
-              <option key={slug} value={slug}>
-                {name}
+      <section className="panel page-head">
+        <h1>{WEEK_HEADING}</h1>
+        <p className="meta">
+          {weekLabel}
+          {weekend ? ` · ${weekend.games.length} games` : ""}
+        </p>
+        <div className="week-nav">
+          <button
+            type="button"
+            className="chip"
+            disabled={!prev}
+            aria-label={prev ? `Previous: week of ${weekStart(prev.saturday)}` : "No earlier week"}
+            onClick={() => prev && go(prev.saturday)}
+          >
+            ←
+          </button>
+          <select
+            className="compact-select"
+            aria-label="Week"
+            value={pos >= 0 ? saturday : ""}
+            onChange={(e) => e.target.value && go(e.target.value)}
+          >
+            {pos < 0 ? <option value="">Pick a week…</option> : null}
+            {list.map((w) => (
+              <option key={w.saturday} value={w.saturday}>
+                {weekStart(w.saturday)} ({w.games} games)
               </option>
             ))}
           </select>
-        </label>
-        <div className="chip-group" role="group" aria-label="Gender">
-          {(["ALL", "M", "F"] as const).map((g) => (
+          <button
+            type="button"
+            className="chip"
+            disabled={!next}
+            aria-label={next ? `Next: week of ${weekStart(next.saturday)}` : "No later week"}
+            onClick={() => next && go(next.saturday)}
+          >
+            →
+          </button>
+        </div>
+        <div className="filters">
+          <CompactSelect
+            label="Town"
+            value={town}
+            options={[
+              { value: "", label: "All towns" },
+              ...(mine.size ? [{ value: "mine", label: "★ My teams" }] : []),
+              ...townOptions.map(([slug, name]) => ({ value: slug, label: name })),
+            ]}
+            onChange={setTown}
+          />
+          <CompactSelect
+            className="phone-only"
+            label="Gender"
+            value={gender}
+            options={genderOptions}
+            onChange={(v) => setGender(v as typeof gender)}
+          />
+          <CompactSelect className="phone-only" label="Grade" value={String(grade)} options={gradeOptions} onChange={pickGrade} />
+          <div className="chip-group wide-only" role="group" aria-label="Gender">
+            {genderOptions.map((o) => (
+              <button
+                type="button"
+                key={o.value}
+                className={`chip ${gender === o.value ? "chip-active" : ""}`}
+                aria-pressed={gender === o.value}
+                onClick={() => setGender(o.value as typeof gender)}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
+          <div className="chip-group wide-only" role="group" aria-label="Grade">
+            {gradeOptions.map((o) => (
+              <button
+                type="button"
+                key={o.value}
+                className={`chip ${String(grade) === o.value ? "chip-active" : ""}`}
+                aria-pressed={String(grade) === o.value}
+                onClick={() => pickGrade(o.value)}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        {weekend ? (
+          <div className="chip-group day-chips" role="group" aria-label="Day" ref={dayChips}>
+            {weekDays
+              .filter((d) => weekend.games.some((g) => g.date === d))
+              .map((d) => (
+                <button
+                  type="button"
+                  key={d}
+                  className={`chip ${day === d ? "chip-active" : ""}`}
+                  aria-pressed={day === d}
+                  onClick={() => setDay(d)}
+                >
+                  {d === today ? "Today" : weekday(d)} <span className="chip-count">{countOn(d)}</span>
+                </button>
+              ))}
             <button
               type="button"
-              key={g}
-              className={`chip ${gender === g ? "chip-active" : ""}`}
-              aria-pressed={gender === g}
-              onClick={() => setGender(g)}
+              className={`chip ${day === "all" ? "chip-active" : ""}`}
+              aria-pressed={day === "all"}
+              onClick={() => setDay("all")}
             >
-              {g === "ALL" ? "Boys & Girls" : genderLabel(g)}
+              All week <span className="chip-count">{games.length}</span>
             </button>
-          ))}
-        </div>
-        <div className="chip-group" role="group" aria-label="Grade">
-          {(["ALL", ...grades] as const).map((g) => (
-            <button
-              type="button"
-              key={g}
-              className={`chip ${grade === g ? "chip-active" : ""}`}
-              aria-pressed={grade === g}
-              onClick={() => setGrade(g)}
-            >
-              {g === "ALL" ? "All grades" : gradeLabel(g)}
-            </button>
-          ))}
-        </div>
+          </div>
+        ) : null}
       </section>
 
       {missing ? (
@@ -229,11 +319,17 @@ export function WeekPage() {
 
       {weekend && teams ? (
         <>
-          {town ? null : <Highlights games={games} teams={teams} season={yrseason} />}
+          {town ? null : <Highlights key={`${saturday}-${day}`} games={dayGames} teams={teams} season={yrseason} />}
           <section className="panel">
-            <h3>All games</h3>
-            {games.length ? (
-              <GameList games={games} season={yrseason} teams={teams} gymNames={weekend.gyms} />
+            {dayGames.length ? (
+              <GameList games={dayGames} season={yrseason} teams={teams} gymNames={weekend.gyms} />
+            ) : games.length ? (
+              <p className="meta">
+                No games match these filters on {weekday(day)}.{" "}
+                <button type="button" className="link-button" onClick={() => setDay("all")}>
+                  Show all {games.length} this week
+                </button>
+              </p>
             ) : (
               <p className="meta">No games match these filters this week.</p>
             )}
@@ -246,7 +342,7 @@ export function WeekPage() {
 
 /** Upcoming: the most evenly matched games. Already played: the closest finishes. */
 function Highlights({ games, teams, season }: { games: ScheduleGame[]; teams: Map<string, SearchTeam>; season: string }) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayIso();
   const upcoming = games.filter((g) => !g.final && g.home && g.away && g.date !== null && g.date >= today);
   const played = games.filter((g) => g.final && g.home_score !== null && g.away_score !== null);
 
@@ -279,40 +375,44 @@ function Highlights({ games, teams, season }: { games: ScheduleGame[]; teams: Ma
     );
   };
 
+  // Closed on phones so the games come first.
   return (
     <section className="panel">
-      {close.length ? (
-        <>
-          <h3>Close matchups to watch</h3>
-          <p className="meta compact">Games between evenly matched teams, based on the current power ratings.</p>
-          <ul className="plain-list">
-            {close.map(({ g }) => (
-              <li key={g.id}>
-                {gradeLabel(g.grade)} {genderLabel(g.gender)}: {name(g.away, g.away_name)} at {name(g.home, g.home_name)}
-                <span className="metric-note">
-                  {" "}
-                  · {g.date ? new Date(`${g.date}T12:00:00`).toLocaleDateString("en-US", { weekday: "short" }) : ""}{" "}
-                  {g.time ?? ""}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : null}
-      {tight.length ? (
-        <>
-          <h3>Closest finishes</h3>
-          <ul className="plain-list">
-            {tight.map(({ g, margin }) => (
-              <li key={g.id}>
-                {gradeLabel(g.grade)} {genderLabel(g.gender)}: {name(g.away, g.away_name)} {g.away_score}, {name(g.home, g.home_name)}{" "}
-                {g.home_score}
-                <span className="metric-note"> · {margin === 0 ? "tie" : `${margin}-point game`}</span>
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : null}
+      <details open={window.innerWidth > 800}>
+        <summary>{[close.length ? "Close matchups" : "", tight.length ? "closest finishes" : ""].filter(Boolean).join(" and ").replace(/^c/, "C")}</summary>
+        {close.length ? (
+          <>
+            <h3>Close matchups to watch</h3>
+            <p className="meta compact">Games between evenly matched teams, based on the current power ratings.</p>
+            <ul className="plain-list">
+              {close.map(({ g }) => (
+                <li key={g.id}>
+                  {gradeLabel(g.grade)} {genderLabel(g.gender)}: {name(g.away, g.away_name)} at {name(g.home, g.home_name)}
+                  <span className="metric-note">
+                    {" "}
+                    · {g.date ? new Date(`${g.date}T12:00:00`).toLocaleDateString("en-US", { weekday: "short" }) : ""}{" "}
+                    {g.time ?? ""}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
+        {tight.length ? (
+          <>
+            <h3>Closest finishes</h3>
+            <ul className="plain-list">
+              {tight.map(({ g, margin }) => (
+                <li key={g.id}>
+                  {gradeLabel(g.grade)} {genderLabel(g.gender)}: {name(g.away, g.away_name)} {g.away_score}, {name(g.home, g.home_name)}{" "}
+                  {g.home_score}
+                  <span className="metric-note"> · {margin === 0 ? "tie" : `${margin}-point game`}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
+      </details>
     </section>
   );
 }

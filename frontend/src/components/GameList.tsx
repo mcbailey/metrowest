@@ -16,7 +16,7 @@ type Props = {
   newestFirst?: boolean;
 };
 
-/** Games grouped by day, each row: time, matchup (with scores once final), and where. */
+/** Games grouped by day, each a card: time, the two teams (with scores once final), and where. */
 export function GameList({
   games,
   season,
@@ -43,40 +43,30 @@ export function GameList({
             {day === "TBD" ? "Date TBD" : new Date(`${day}T12:00:00`).toLocaleDateString("en-US", { weekday: "long" })}{" "}
             <span className="metric-note">{day === "TBD" ? "" : formatDate(day)}</span>
           </h4>
-          <div className="table-wrap">
-            <table className="games">
-              <tbody>
-                {(byDay.get(day) ?? [])
-                  .slice()
-                  .sort((a, b) => timeValue(a.time) - timeValue(b.time))
-                  .map((g) => (
-                    <tr key={g.id} className={highlight?.has(g.id) ? "row-current" : undefined}>
-                      <td className="nowrap">{g.time ?? "TBD"}</td>
-                      {showGroup ? (
-                        <td className="nowrap">
-                          {gradeLabel(g.grade)} {genderLabel(g.gender)}
-                        </td>
-                      ) : null}
-                      <td>
-                        <Side game={g} side="away" season={season} teams={teams} /> <span className="metric-note">at</span>{" "}
-                        <Side game={g} side="home" season={season} teams={teams} />
-                        {g.playoff ? <span className="game-tag game-tag-win tag-gap">Playoff</span> : null}
-                      </td>
-                      {showVenue ? (
-                        <td>
-                          {g.venue ? <Link to={gymPath(g.venue)}>{gymNames[g.venue] ?? g.court}</Link> : (g.court ?? "TBD")}
-                          {g.venue && g.court && gymNames[g.venue] && g.court !== gymNames[g.venue] ? (
-                            <span className="metric-note"> ({g.court})</span>
-                          ) : null}
-                        </td>
-                      ) : (
-                        <td>{g.court ?? ""}</td>
-                      )}
-                    </tr>
-                  ))}
-              </tbody>
-            </table>
-          </div>
+          <ul className="game-cards">
+            {(byDay.get(day) ?? [])
+              .slice()
+              .sort((a, b) => timeValue(a.time) - timeValue(b.time))
+              .map((g) => (
+                <li key={g.id} className={`game-card ${highlight?.has(g.id) ? "row-current" : ""}`}>
+                  <p className="game-card-when">
+                    <strong>{g.time ?? "Time TBD"}</strong>
+                    {showGroup ? ` · ${gradeLabel(g.grade)} ${genderLabel(g.gender)}` : ""}
+                    {g.playoff ? <span className="game-tag game-tag-win tag-gap">Playoff</span> : null}
+                  </p>
+                  <Side game={g} side="away" season={season} teams={teams} />
+                  <Side game={g} side="home" season={season} teams={teams} />
+                  {showVenue ? (
+                    <p className="game-card-where">
+                      {g.venue ? <Link to={gymPath(g.venue)}>{gymNames[g.venue] ?? g.court}</Link> : (g.court ?? "Gym TBD")}
+                      {g.venue && g.court && gymNames[g.venue] && g.court !== gymNames[g.venue] ? ` (${g.court})` : null}
+                    </p>
+                  ) : g.court ? (
+                    <p className="game-card-where">{g.court}</p>
+                  ) : null}
+                </li>
+              ))}
+          </ul>
         </div>
       ))}
     </div>
@@ -101,16 +91,19 @@ function Side({
   const other = game.final ? game[side === "home" ? "away_score" : "home_score"] : null;
   const won = score !== null && other !== null && score > other;
   return (
-    <span className={won ? "winner" : undefined}>
-      {teamno && team ? (
-        <Link className="team-link" to={teamPath(season, teamno, team.name)}>
+    <div className={`game-card-side ${won ? "winner" : ""}`}>
+      <span>
+        {side === "home" ? <span className="metric-note">at </span> : null}
+        {teamno && team ? (
+          <Link className="team-link" to={teamPath(season, teamno, team.name)}>
+            <TeamName name={name} />
+          </Link>
+        ) : (
           <TeamName name={name} />
-        </Link>
-      ) : (
-        <TeamName name={name} />
-      )}
-      {score !== null ? <span className="score"> {score}</span> : null}
-    </span>
+        )}
+      </span>
+      {score !== null ? <span className="score">{score}</span> : null}
+    </div>
   );
 }
 

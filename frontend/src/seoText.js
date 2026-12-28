@@ -5,6 +5,15 @@ export const HOME_TITLE = "Metrowest Basketball League Standings, Schedules & Ra
 export const HOME_DESCRIPTION =
   "Standings, schedules, scores and power rankings for every Metrowest youth basketball league team, boys and girls in grades 3-8, with town and gym pages.";
 
+export const HOME_HEADING = "Metrowest Youth Basketball Standings & Rankings";
+export const HOME_INTRO =
+  "Standings, schedules, scores and power rankings for every team in the Metrowest youth basketball league, boys and girls in grades 3-8. Pick a grade for its standings, or see every game this week.";
+
+export const WEEK_TITLE = "Metrowest Basketball Schedule & Scores: This Week's Games | MWStats";
+export const WEEK_HEADING = "Metrowest Basketball Schedule & Scores";
+export const WEEK_DESCRIPTION =
+  "This week's Metrowest youth basketball schedule and scores: every game by day, grade and town, with times, gyms and close matchups to watch.";
+
 // Town names as the league writes them -> the official spelling people search for.
 const OFFICIAL_TOWN_NAMES = {
   southboro: "Southborough",
@@ -74,6 +83,11 @@ export function rankingsTitle({ grade, gender, label, tier, tag }) {
   if (tag) return `${group} Basketball ${tier ? `Division ${tier} ` : ""}(${tag}) Standings, ${label} | MWStats`;
   if (tier) return `${group} Basketball Division ${tier} Standings, ${label} | MWStats`;
   return `${group} Basketball Standings & Rankings, ${label} | MWStats`;
+}
+
+/** On-page heading for a rankings page; a single division uses the league's own division name. */
+export function rankingsHeading({ grade, gender, tier }) {
+  return `${gradeGroup(grade, gender)} Basketball ${tier ? `Division ${tier} ` : ""}Standings`;
 }
 
 export function playoffsTitle(grade, gender, label) {

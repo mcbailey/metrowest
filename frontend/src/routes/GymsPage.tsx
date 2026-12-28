@@ -44,7 +44,7 @@ export function GymsPage() {
   return (
     <div className="stack">
       <section className="panel">
-        <h2>Gyms</h2>
+        <h1>Metrowest basketball gyms</h1>
         <p className="meta">Where games are played, with addresses and each gym's schedule.</p>
         <div className="team-search">
           <label className="team-search-label" htmlFor="gym-filter">

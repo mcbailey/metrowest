@@ -13,7 +13,7 @@ import {
 } from "../season";
 import { rankingsPath } from "../paths";
 import { SEO_SITE_NAME, SEO_SITE_URL, usePageSeo } from "../seo";
-import { HOME_DESCRIPTION, HOME_TITLE } from "../seoText";
+import { HOME_DESCRIPTION, HOME_HEADING, HOME_INTRO, HOME_TITLE } from "../seoText";
 import type { IndexData } from "../types";
 
 export function HomePage() {
@@ -52,7 +52,7 @@ export function HomePage() {
       <section className="panel home-hero">
         <div className="home-hero-head">
           <div>
-            <h2>Standings and rankings by grade</h2>
+            <h1>{HOME_HEADING}</h1>
             <p className="meta">{seasonStatusText(entry)}</p>
           </div>
           <label className="season-picker">
@@ -67,6 +67,11 @@ export function HomePage() {
           </label>
         </div>
         <TeamSearch season={season} seasonLabel={entry?.label} />
+        <p className="meta compact link-row">
+          <Link className="method-link" to="/week">
+            This week's schedule and scores →
+          </Link>
+        </p>
         {lastView && lastSeason ? (
           <p className="meta compact">
             Pick up where you left off:{" "}
@@ -96,6 +101,8 @@ export function HomePage() {
           </section>
         );
       })}
+
+      <p className="meta">{HOME_INTRO}</p>
     </div>
   );
 }

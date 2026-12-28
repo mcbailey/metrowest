@@ -18,6 +18,36 @@ type Props = {
   onChange: (next: FilterState) => void;
 };
 
+/** A labelled dropdown whose label is only read out: used where filters must fit on one row on phones. */
+export function CompactSelect({
+  label,
+  value,
+  options,
+  onChange,
+  className = "",
+}: {
+  label: string;
+  value: string;
+  options: Option[];
+  onChange: (value: string) => void;
+  className?: string;
+}) {
+  return (
+    <select
+      className={`compact-select ${className}`}
+      aria-label={label}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    >
+      {options.map((o) => (
+        <option key={o.value} value={o.value}>
+          {o.label}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 export function Filters({
   filters,
   seasonOptions,
@@ -45,7 +75,7 @@ export function Filters({
   return (
     <div className="filters">
       <label>
-        Season
+        <span className="filter-label">Season</span>
         <select value={filters.season} onChange={update("season")}>
           {seasonOptions.map((o) => (
             <option key={o.value} value={o.value}>
@@ -54,7 +84,21 @@ export function Filters({
           ))}
         </select>
       </label>
-      <div className="chip-group" role="group" aria-label="Gender">
+      <CompactSelect
+        className="phone-only"
+        label="Gender"
+        value={filters.gender}
+        options={genderOptions}
+        onChange={(v) => pick("gender", v)}
+      />
+      <CompactSelect
+        className="phone-only"
+        label="Grade"
+        value={String(filters.grade)}
+        options={gradeOptions}
+        onChange={(v) => pick("grade", v)}
+      />
+      <div className="chip-group wide-only" role="group" aria-label="Gender">
         {genderOptions.map((o) => (
           <button
             type="button"
@@ -67,7 +111,7 @@ export function Filters({
           </button>
         ))}
       </div>
-      <div className="chip-group" role="group" aria-label="Grade">
+      <div className="chip-group wide-only" role="group" aria-label="Grade">
         {gradeOptions.map((o) => (
           <button
             type="button"
@@ -81,7 +125,7 @@ export function Filters({
         ))}
       </div>
       <label>
-        Division
+        <span className="filter-label">Division</span>
         <select value={filters.divisionno} onChange={update("divisionno")}>
           {divisionOptions.map((o) => (
             <option key={o.value} value={o.value}>

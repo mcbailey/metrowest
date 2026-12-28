@@ -26,7 +26,7 @@ function RootRoute() {
 function NotFound() {
   return (
     <section className="panel">
-      <h2>Page not found</h2>
+      <h1>Page not found</h1>
       <p className="meta">
         That page doesn't exist. Try the <Link to="/">home page</Link> or the <Link to="/towns">town list</Link>.
       </p>
@@ -75,10 +75,10 @@ export default function App() {
       <header className="topbar">
         <div className="topbar-row">
           <Link to="/" className="brand-wrap">
-            <img src="/mwstatslogo.png" alt="MWStats logo" className="brand-logo" />
+            <img src="/mwstatslogo.webp" alt="MWStats logo" className="brand-logo" width={84} height={84} />
             <div className="brand-copy">
               <p className="brand-kicker">MWStats.com</p>
-              <h1>Metrowest Youth Basketball</h1>
+              <p className="brand-name">Metrowest Youth Basketball</p>
             </div>
           </Link>
           <nav className="topbar-links" aria-label="Site">
@@ -86,7 +86,7 @@ export default function App() {
               Home
             </NavLink>
             <NavLink to="/week" className="home-link">
-              This Week
+              Schedule
             </NavLink>
             <NavLink to="/towns" className="home-link">
               Towns

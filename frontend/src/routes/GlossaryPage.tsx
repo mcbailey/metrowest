@@ -27,7 +27,7 @@ export function GlossaryPage() {
             Back to rankings
           </Link>
         </p>
-        <h2>Glossary (Coach Speak)</h2>
+        <h1>Glossary of ranking terms</h1>
         <p className="meta">
           Quick definitions for the metrics on this site, written for practical game planning.
         </p>

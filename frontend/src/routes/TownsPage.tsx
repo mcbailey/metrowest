@@ -34,7 +34,7 @@ export function TownsPage() {
   return (
     <div className="stack">
       <section className="panel">
-        <h2>Towns</h2>
+        <h1>Metrowest basketball towns</h1>
         <p className="meta">Each town's teams across every grade and season on record.</p>
         <div className="team-search">
           <label className="team-search-label" htmlFor="town-filter">

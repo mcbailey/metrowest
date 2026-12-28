@@ -75,7 +75,7 @@ export function PlayoffsPage() {
       <section className="panel">
         <div className="home-hero-head">
           <div>
-            <h2>{title}</h2>
+            <h1>{title}</h1>
             <p className="meta compact">
               <Link to={rankingsPath(yrseason, gender, grade)}>
                 {gradeLabel(grade)} {genderLabel(gender)} rankings

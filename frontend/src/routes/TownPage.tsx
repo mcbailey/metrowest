@@ -118,9 +118,7 @@ export function TownPage() {
         </Link>
       </p>
       <section className="panel">
-        <h2>
-          {officialTownName(town.name)} youth basketball
-        </h2>
+        <h1>{officialTownName(town.name)} youth basketball</h1>
         <p className="meta">
           {town.teams.length} teams across {town.seasons.length} {town.seasons.length === 1 ? "season" : "seasons"}
         </p>
@@ -144,7 +142,7 @@ export function TownPage() {
           <h3>Coming up</h3>
           <GameList games={comingUp} season={season} teams={seasonTeamMap} gymNames={townGames?.gyms} />
           <p className="meta compact">
-            <Link to={`/week?town=${town.slug}`}>All {officialTownName(town.name)} games by week →</Link>
+            <Link to={`/week?town=${town.slug}&day=all`}>All {officialTownName(town.name)} games by week →</Link>
           </p>
         </section>
       ) : null}

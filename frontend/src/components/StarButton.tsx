@@ -2,7 +2,20 @@ import { teamParams, track, type TeamGrade } from "../analytics";
 import { useFavorites } from "../favorites";
 
 /** Adds or removes a team from "My teams". */
-export function StarButton({ season, teamno, name, level }: { season: string; teamno: string; name: string; level?: TeamGrade }) {
+export function StarButton({
+  season,
+  teamno,
+  name,
+  level,
+  source = "header",
+}: {
+  season: string;
+  teamno: string;
+  name: string;
+  level?: TeamGrade;
+  /** Which part of the page the button is in, for analytics. */
+  source?: "header" | "prompt";
+}) {
   const { isFavorite, toggle } = useFavorites();
   const on = isFavorite(teamno);
   return (
@@ -11,7 +24,7 @@ export function StarButton({ season, teamno, name, level }: { season: string; te
       className={`star-btn ${on ? "star-on" : ""}`}
       aria-pressed={on}
       onClick={() => {
-        track(on ? "favorite_remove" : "favorite_add", { ...teamParams(teamno, name, level), season });
+        track(on ? "favorite_remove" : "favorite_add", { ...teamParams(teamno, name, level), season, source });
         toggle({ season, teamno, name });
       }}
     >

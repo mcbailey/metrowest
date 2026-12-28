@@ -10,12 +10,20 @@ import path from "node:path";
 import { defaultCardSvg, loadCardAssets, renderPng, teamCardSvg } from "./season-cards.mjs";
 import {
   HOME_DESCRIPTION,
+  HOME_HEADING,
+  HOME_INTRO,
   HOME_TITLE,
   TOWN_ALIASES,
+  WEEK_DESCRIPTION,
+  WEEK_HEADING,
+  WEEK_TITLE,
   gymDescription,
   gymTitle,
+  officialTownName,
   playoffsTitle,
+  rankingsHeading,
   rankingsTitle,
+  teamDisplayName,
   teamTitle,
   townDescription,
   townTitle,
@@ -162,7 +170,7 @@ async function buildSeasonPages(index, season) {
         urlPath: rankingsPath(yr, gender, grade),
         title: rankingsTitle({ grade, gender, label }),
         description: `${group} youth basketball ${status} for ${label}: ${all.length} teams ranked by power rating and strength of schedule.`,
-        body: `<h1>${esc(group)} power rankings, ${esc(label)}</h1><p>Divisions: ${divisionLinks}</p>${
+        body: `<h1>${esc(rankingsHeading({ grade, gender }))}, ${esc(label)}</h1><p>Divisions: ${divisionLinks}</p>${
           season.groups?.find((g) => g.gender === gender && g.grade === grade)?.playoffs
             ? `<p>${link(playoffsPath(yr, gender, grade), "Playoff brackets")}</p>`
             : ""
@@ -177,7 +185,7 @@ async function buildSeasonPages(index, season) {
           urlPath: rankingsPath(yr, gender, grade, `division-${tier}`),
           title: rankingsTitle({ grade, gender, label, tier }),
           description: `${group} Division ${tier} youth basketball ${status} for ${label}: ${teams.length} teams.`,
-          body: `<h1>${esc(group)} Division ${esc(tier)}, ${esc(label)}</h1>${rankingsTable(teams, yr)}`,
+          body: `<h1>${esc(rankingsHeading({ grade, gender, tier }))}, ${esc(label)}</h1>${rankingsTable(teams, yr)}`,
         });
       }
 
@@ -284,7 +292,7 @@ async function buildGymPages() {
     urlPath: "/gyms",
     title: `Gyms | ${SITE_NAME}`,
     description: "Every gym used for Metrowest youth basketball games, with addresses and game schedules.",
-    body: `<h1>Gyms</h1><ul>${gyms.gyms
+    body: `<h1>Metrowest basketball gyms</h1><ul>${gyms.gyms
       .map((g) => `<li>${link(`/gyms/${g.slug}`, g.name)}${g.address ? `, ${esc(g.address)}` : ""}</li>`)
       .join("")}</ul>`,
   });
@@ -312,7 +320,7 @@ async function buildTownPages() {
     urlPath: "/towns",
     title: `Towns | ${SITE_NAME}`,
     description: "Every town in Metrowest youth basketball, with each town's teams, rankings, and history by season.",
-    body: `<h1>Towns</h1><ul>${towns.towns.map((t) => `<li>${link(`/towns/${t.slug}`, t.name)}</li>`).join("")}</ul>`,
+    body: `<h1>Metrowest basketball towns</h1><ul>${towns.towns.map((t) => `<li>${link(`/towns/${t.slug}`, t.name)}</li>`).join("")}</ul>`,
   });
   const slugs = new Set(towns.towns.map((t) => t.slug));
   for (const [alias, target] of Object.entries(TOWN_ALIASES)) {
@@ -334,11 +342,111 @@ async function buildTownPages() {
       urlPath: `/towns/${town.slug}`,
       title: townTitle(town.name),
       description: townDescription(town.name),
-      body: `<h1>${esc(town.name)}</h1><p>${town.teams.length} teams across ${town.seasons.length} seasons.</p><h2>${esc(
+      body: `<h1>${esc(officialTownName(town.name))} youth basketball</h1><p>${town.teams.length} teams across ${town.seasons.length} seasons.</p><h2>${esc(
         seasonSlug(town.seasons[0])
       )}</h2><table><tbody>${rows}</tbody></table>`,
     });
   }
+}
+
+/**
+ * The week /week opens on (mirrors WeekPage.tsx): this Monday-Sunday week if it has games, else the next one that
+ * does, else the season's last. "Today" is in the league's time zone, since builds run in UTC.
+ */
+async function loadWeek(yr) {
+  const weekends = await readJsonIfExists(path.join(DATA_DIR, yr, "weekends.json"));
+  const list = (weekends?.weekends ?? []).filter((w) => w.games >= 10);
+  if (!list.length) return null;
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  const d = new Date(`${today}T12:00:00Z`);
+  const dow = d.getUTCDay();
+  d.setUTCDate(d.getUTCDate() + (dow === 0 ? -1 : 6 - dow));
+  const thisWeek = d.toISOString().slice(0, 10);
+  const { saturday } =
+    list.find((w) => w.saturday === thisWeek) ?? list.find((w) => w.saturday > today) ?? list[list.length - 1];
+  const weekend = await readJsonIfExists(path.join(DATA_DIR, yr, "weekends", `${saturday}.json`));
+  const search = await readJsonIfExists(path.join(DATA_DIR, yr, "search.json"));
+  if (!weekend || !search) return null;
+  const byDay = new Map();
+  for (const g of weekend.games) {
+    if (g.date) byDay.set(g.date, [...(byDay.get(g.date) ?? []), g]);
+  }
+  return {
+    yr,
+    gyms: weekend.gyms,
+    teams: new Map(search.teams.map((t) => [t.teamno, t])),
+    days: [...byDay.entries()].sort((a, b) => a[0].localeCompare(b[0])),
+  };
+}
+
+const longDate = (iso) =>
+  new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+
+function weekBody(week) {
+  const heading = `<h1>${esc(WEEK_HEADING)}</h1><p>${esc(WEEK_DESCRIPTION)}</p>`;
+  if (!week) return heading;
+  const side = (g, key) => {
+    const team = week.teams.get(g[key]);
+    const name = team
+      ? link(teamPath(week.yr, team.teamno, team.name), teamDisplayName(team.name))
+      : esc(teamDisplayName(g[`${key}_name`]) || "TBD");
+    const score = g[`${key}_score`];
+    return g.final && score !== null ? `${name} ${score}` : name;
+  };
+  const days = week.days.map(([date, games]) => {
+    const groups = new Map();
+    for (const g of games) {
+      const key = `${g.grade}${g.gender}`;
+      groups.set(key, [...(groups.get(key) ?? []), g]);
+    }
+    const lists = [...groups.entries()]
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([, list]) => {
+        const { grade, gender } = list[0];
+        const items = list
+          .map((g) => {
+            const gym = week.gyms[g.venue] ?? g.court;
+            return `<li>${esc(g.time ?? "TBD")}: ${side(g, "away")} at ${side(g, "home")}${gym ? `, ${esc(gym)}` : ""}</li>`;
+          })
+          .join("");
+        return `<h3>${link(rankingsPath(week.yr, gender, grade), `${ordinal(grade)} ${genderLabel(gender)}`)}</h3><ul>${items}</ul>`;
+      })
+      .join("");
+    return `<h2>${esc(longDate(date))}: ${games.length} ${games.length === 1 ? "game" : "games"}</h2>${lists}`;
+  });
+  return heading + days.join("");
+}
+
+function homeBody(season, week) {
+  const grades = ["M", "F"]
+    .map((gender) => {
+      const items = (season?.groups ?? [])
+        .filter((g) => g.gender === gender)
+        .map(
+          (g) =>
+            `<li>${link(rankingsPath(season.yrseason, gender, g.grade), `${ordinal(g.grade)} grade ${genderLabel(gender).toLowerCase()} standings`)}: ${
+              g.teams
+            } teams in ${g.divisions} ${g.divisions === 1 ? "division" : "divisions"}</li>`
+        )
+        .join("");
+      return items ? `<h2>${genderLabel(gender)}, ${esc(season.label)}</h2><ul>${items}</ul>` : "";
+    })
+    .join("");
+  const schedule = week
+    ? `<h2>${link("/week", "This week's schedule and scores")}</h2><ul>${week.days
+        .map(([date, games]) => `<li>${esc(longDate(date))}: ${games.length} ${games.length === 1 ? "game" : "games"}</li>`)
+        .join("")}</ul>`
+    : `<p>${link("/week", "Schedule and scores")}</p>`;
+  return `<h1>${esc(HOME_HEADING)}</h1><p>${esc(HOME_INTRO)}</p>${grades}${schedule}<p>${link("/towns", "Towns")} · ${link(
+    "/gyms",
+    "Gyms"
+  )} · ${link("/glossary", "Glossary")}</p>`;
 }
 
 function redirectStub(target) {
@@ -355,13 +463,13 @@ async function main() {
   const index = await readJson(path.join(DATA_DIR, "index.json"));
   const current = index.seasons.find((s) => s.yrseason === index.current) ?? index.seasons[0];
 
+  const week = current ? await loadWeek(current.yrseason) : null;
+
   addPage({
     urlPath: "/",
     title: HOME_TITLE,
     description: HOME_DESCRIPTION,
-    body: `<h1>Metrowest Youth Basketball Rankings</h1>${(current?.groups ?? [])
-      .map((g) => `<p>${link(rankingsPath(current.yrseason, g.gender, g.grade), `${ordinal(g.grade)} ${genderLabel(g.gender)}`)}</p>`)
-      .join("")}<p>${link("/towns", "Towns")} · ${link("/glossary", "Glossary")}</p>`,
+    body: homeBody(current, week),
   });
   addPage({
     urlPath: "/glossary",
@@ -381,9 +489,9 @@ async function main() {
   await buildGymPages();
   addPage({
     urlPath: "/week",
-    title: `This week's games | ${SITE_NAME}`,
-    description: "Every Metrowest youth basketball game this week, by grade, with gyms and close matchups to watch.",
-    body: "<h1>This week's games</h1>",
+    title: WEEK_TITLE,
+    description: WEEK_DESCRIPTION,
+    body: weekBody(week),
   });
 
   // Old /team/<id> URLs (team numbers are unique across seasons) -> their new URL.
@@ -402,7 +510,7 @@ async function main() {
   }
 
   // Season cards (link previews): one per current-season team, plus the site-wide default.
-  await loadCardAssets(path.join(DIST_DIR, "mwstatslogo.png"));
+  await loadCardAssets(path.resolve("scripts/mwstatslogo.png"));
   await mkdir(path.join(DIST_DIR, "cards"), { recursive: true });
   await writeFile(path.join(DIST_DIR, DEFAULT_IMAGE), renderPng(defaultCardSvg()));
   for (const [file, svg] of cards) {

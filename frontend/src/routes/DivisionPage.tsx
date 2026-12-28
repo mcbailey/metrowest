@@ -13,9 +13,9 @@ import {
   playoffsPath,
   rankingsPath,
 } from "../paths";
-import { findSeason, genderLabel, gradeLabel, saveLastView, seasonStatusText } from "../season";
+import { findSeason, gradeLabel, saveLastView, seasonStatusText } from "../season";
 import { SEO_SITE_NAME, SEO_SITE_URL, usePageSeo } from "../seo";
-import { rankingsTitle } from "../seoText";
+import { rankingsHeading, rankingsTitle } from "../seoText";
 import { DivisionRankingData, DivisionsData, IndexData, RankingTeam } from "../types";
 
 type DisplayTeam = RankingTeam & {
@@ -125,12 +125,11 @@ export function DivisionPage() {
         ds.rankings.map((t) => ({ ...t, division_label: ds.division_name, subgroup: ds.tag ?? undefined }))
       );
       const teams = aggregate ? sortAndRank(merged) : merged;
-      const group = `${gradeLabel(current.grade)} ${genderLabel(current.gender)}`;
       const title =
         current.divisionno === "ALL"
-          ? `${group} - All Divisions`
+          ? rankingsHeading({ grade: current.grade, gender: current.gender })
           : tier !== null
-          ? `${group} - Division ${tier} (all groups)`
+          ? rankingsHeading({ grade: current.grade, gender: current.gender, tier })
           : `${datasets[0].division_name}${datasets[0].tag ? ` (${datasets[0].tag})` : ""}`;
 
       setError(null);
@@ -244,7 +243,19 @@ export function DivisionPage() {
 
   return (
     <div className="stack">
-      <section className="panel">
+      <section className="panel page-head">
+        <h1>{display.title}</h1>
+        <p className="meta">
+          {display.subtitle}
+          {group?.playoffs ? (
+            <>
+              {" · "}
+              <Link className="method-link" to={playoffsPath(filters.season, filters.gender, filters.grade)}>
+                Playoff brackets
+              </Link>
+            </>
+          ) : null}
+        </p>
         <Filters
           filters={filters}
           seasonOptions={seasonOptions}
@@ -264,21 +275,6 @@ export function DivisionPage() {
         />
       </section>
 
-      <section className="panel">
-        <h2>{display.title}</h2>
-        <p className="meta">{display.subtitle}</p>
-        <p className="meta compact link-row">
-          {group?.playoffs ? (
-            <Link className="method-link" to={playoffsPath(filters.season, filters.gender, filters.grade)}>
-              Playoff brackets
-            </Link>
-          ) : null}
-          <Link className="method-link" to="/glossary">
-            Glossary of ranking terms
-          </Link>
-        </p>
-      </section>
-
       {preseason ? schedule : null}
 
       <section className="panel">
@@ -286,6 +282,11 @@ export function DivisionPage() {
           <p className="meta compact">No games played yet. The order below is the preseason rating.</p>
         ) : null}
         <RankingsTable teams={display.teams} showGroup={display.showGroup} season={filters.season} />
+        <p className="meta compact">
+          <Link className="method-link" to="/glossary">
+            Glossary of ranking terms
+          </Link>
+        </p>
       </section>
 
       {preseason ? null : schedule}

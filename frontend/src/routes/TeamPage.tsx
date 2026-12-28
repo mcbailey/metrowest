@@ -3,11 +3,13 @@ import { teamParams, track } from "../analytics";
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { loadJson } from "../data";
 import { ProgramHistory } from "../components/ProgramHistory";
+import { CalendarLinks } from "../components/CalendarLinks";
+import { SavePrompt } from "../components/SavePrompt";
 import { StarButton } from "../components/StarButton";
 import { StatGrid } from "../components/StatGrid";
 import { TeamName } from "../components/TeamName";
 import { GameRows, NextGame, upcomingGames } from "../components/TeamSchedule";
-import { calendarUrl, gymPath, parseSeasonSlug, parseTeamSlug, playoffsPath, rankingsPath, teamPath, townPath } from "../paths";
+import { gymPath, parseSeasonSlug, parseTeamSlug, playoffsPath, rankingsPath, teamPath, townPath } from "../paths";
 import { findSeason, gradeLabel, shortDay } from "../season";
 import { SEO_SITE_NAME, SEO_SITE_URL, usePageSeo } from "../seo";
 import { officialTownName, teamTitle } from "../seoText";
@@ -1218,9 +1220,9 @@ export function TeamPage() {
             />
           ) : null}
           <div>
-            <h2>
+            <h1>
               <TeamName name={team.team_name} />
-            </h2>
+            </h1>
             <p className="meta compact">
               {gradeLabel(team.summary.grade)} Grade {genderLabel(team.summary.gender)}
               {team.summary.division_tag ? ` · Division ${divisionTier(team.summary.division_tag)} (${team.summary.division_tag})` : ""}
@@ -1248,6 +1250,10 @@ export function TeamPage() {
         </div>
         {seasonEntry?.is_current ? <StarButton season={activeSeason} teamno={team.teamno} name={team.team_name} level={team.summary} /> : null}
       </section>
+
+      {seasonEntry?.is_current && seasonEntry.status !== "final" ? (
+        <SavePrompt key={team.teamno} season={activeSeason} team={team} />
+      ) : null}
 
       <nav className="tabs" aria-label="Team sections">
         {TABS.map((t) => (
@@ -1293,6 +1299,10 @@ export function TeamPage() {
             </section>
           ) : null}
 
+          {seasonEntry?.is_current ? (
+            <CalendarCard season={activeSeason} team={team} final={seasonEntry.status === "final"} />
+          ) : null}
+
           {team.past_games.length ? (
             <section className="panel">
               <h3>{seasonEntry?.status === "final" ? "Results" : "Recent results"}</h3>
@@ -1330,10 +1340,6 @@ export function TeamPage() {
               </p>
             </section>
           )}
-
-          {seasonEntry?.is_current ? (
-            <CalendarCard season={activeSeason} teamno={team.teamno} final={seasonEntry.status === "final"} />
-          ) : null}
 
           {playoffResults.length ? (
             <section className="panel">
@@ -1717,9 +1723,7 @@ export function TeamPage() {
   );
 }
 
-function CalendarCard({ season, teamno, final }: { season: string; teamno: string; final: boolean }) {
-  const path = calendarUrl(season, teamno);
-  const webcal = `webcal://${window.location.host}${path}`;
+function CalendarCard({ season, team, final }: { season: string; team: TeamData; final: boolean }) {
   return (
     <section className="panel">
       <h3>Add the schedule to your calendar</h3>
@@ -1729,20 +1733,7 @@ function CalendarCard({ season, teamno, final }: { season: string; teamno: strin
           : "Subscribe once and games, times, gyms and scores stay up to date on your phone, including reschedules."}
       </p>
       <div className="link-row">
-        <a className="chip" href={webcal}>
-          Apple / Outlook
-        </a>
-        <a
-          className="chip"
-          href={`https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcal)}`}
-          target="_blank"
-          rel="noreferrer"
-        >
-          Google Calendar
-        </a>
-        <a className="chip" href={path} download={`team-${teamno}.ics`}>
-          Download .ics
-        </a>
+        <CalendarLinks season={season} team={team} source="card" />
       </div>
     </section>
   );
