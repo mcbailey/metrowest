@@ -287,7 +287,8 @@ async function buildSeasonPages(index, season) {
     if (tag) redirects.set(`${urlPath}${tag}`, urlPath);
     // Combined programs were once listed under one town ("sudbury-blue" for "lincoln-sudbury-blue"), and teams
     // get renamed during the season.
-    const oldPaths = (team.former_names ?? []).map((name) => teamPath(yr, team.teamno, name));
+    const formerNames = [...(team.former_names ?? []), ...(EARLIER_NAMES[team.teamno] ?? [])];
+    const oldPaths = formerNames.map((name) => teamPath(yr, team.teamno, name));
     const nameSlug = urlPath.slice(teamPath(yr, team.teamno, null).length + 1);
     for (const [alias, town] of Object.entries(TOWN_ALIASES)) {
       if (town.includes(`-${alias}`) && (nameSlug === town || nameSlug.startsWith(`${town}-`))) {
@@ -300,6 +301,13 @@ async function buildSeasonPages(index, season) {
     }
   }
 }
+
+// Renames from before the scraper recorded former names, for addresses Google still has.
+const EARLIER_NAMES = {
+  48497: ["Somerville Velez"],
+  48506: ["Somerville TBD"],
+  49373: ["Ashland"],
+};
 
 const legacyTeams = new Map();
 // Old or alternate URL path -> the page's current path; each gets a redirect stub.
