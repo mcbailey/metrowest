@@ -11,7 +11,7 @@ const PLAYS = [
 ];
 const SCREENS = [
   { file: "playbook", width: 600, height: 1200, alt: "A team's playbook on a phone, with plays grouped by type", caption: "One link opens the whole playbook" },
-  { file: "viewer", width: 600, height: 1200, alt: "A play running on a phone, with the step written underneath", caption: "Watch each play step by step" },
+  { file: "viewer-3d", width: 600, height: 1200, alt: "A pick and roll in 3D on a phone, seen from over the ball handler's shoulder", caption: "Follow any player in 3D (experimental)" },
   { file: "library", width: 600, height: 1200, alt: "The library of ready-made plays and drills on a phone", caption: "Start from a ready-made play" },
   { file: "print", width: 927, height: 1200, alt: "A printed page with four numbered diagrams of one play", caption: "Print the playbook for your players" },
 ];
