@@ -23,8 +23,8 @@ export function ToolsPage() {
   return (
     <div className="stack">
       <section className="panel">
-        <h1>Tools for coaches</h1>
-        <p className="meta">Free extras to go with the rankings and schedules.</p>
+        <h1>For coaches</h1>
+        <p className="meta">Made for youth coaches, as a free alternative to paid play-drawing apps.</p>
       </section>
 
       <section className="panel tool">

@@ -476,12 +476,12 @@ function homeBody(season, week) {
   return `<h1>${esc(HOME_HEADING)}</h1><p>${esc(HOME_INTRO)}</p>${grades}${schedule}<p>${link("/towns", "Towns")} · ${link(
     "/gyms",
     "Gyms"
-  )} · ${link("/tools", "Tools for coaches")} · ${link("/glossary", "Glossary")}</p>`;
+  )} · ${link("/tools", "For coaches")} · ${link("/glossary", "Glossary")}</p>`;
 }
 
 /** Mirrors ToolsPage.tsx. */
 function toolsBody() {
-  return `<h1>Tools for coaches</h1><h2><a href="https://hoopschemes.com">HoopSchemes</a></h2><p>${esc(TOOLS_DESCRIPTION)}</p><ul><li>Entirely free: no ads, no paid version and no trial.</li><li>We don't sell your data, share it or use it for anything else.</li><li>Coaches can delete a play, a playbook or their whole account any time.</li></ul>`;
+  return `<h1>For coaches</h1><p>Made for youth coaches, as a free alternative to paid play-drawing apps.</p><h2><a href="https://hoopschemes.com">HoopSchemes</a></h2><p>${esc(TOOLS_DESCRIPTION)}</p><ul><li>Entirely free: no ads, no paid version and no trial.</li><li>We don't sell your data, share it or use it for anything else.</li><li>Coaches can delete a play, a playbook or their whole account any time.</li></ul>`;
 }
 
 function redirectStub(target) {

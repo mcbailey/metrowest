@@ -96,7 +96,7 @@ export default function App() {
               Gyms
             </NavLink>
             <NavLink to="/tools" className="home-link">
-              Tools
+              <span className="nav-wide">For </span>Coaches
             </NavLink>
           </nav>
         </div>

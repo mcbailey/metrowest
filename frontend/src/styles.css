@@ -1533,4 +1533,21 @@ details > summary {
     font-size: 0.88rem;
     text-align: center;
   }
+
+  /* "For Coaches" becomes "Coaches", or it wraps to a row of its own. */
+  .topbar-links .nav-wide {
+    display: none;
+  }
+}
+
+/* Smaller phones, down to 320px. */
+@media (max-width: 379px) {
+  .topbar-links {
+    gap: 0.2rem;
+  }
+
+  .topbar-links .home-link {
+    padding: 0.45rem 0.15rem;
+    font-size: clamp(0.76rem, 3.75vw, 0.86rem);
+  }
 }
