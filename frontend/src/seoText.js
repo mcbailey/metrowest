@@ -14,6 +14,10 @@ export const WEEK_HEADING = "Metrowest Basketball Schedule & Scores";
 export const WEEK_DESCRIPTION =
   "This week's Metrowest youth basketball schedule and scores: every game by day, grade and town, with times, gyms and close matchups to watch.";
 
+export const TOOLS_TITLE = "Free Basketball Tools for Coaches: Play Drawing & Drills | MWStats";
+export const TOOLS_DESCRIPTION =
+  "HoopSchemes is a free tool for basketball coaches: draw animated plays, pick from ready-made plays and drills, and share a playbook with your team in one link.";
+
 // Town names as the league writes them -> the official spelling people search for.
 const OFFICIAL_TOWN_NAMES = {
   southboro: "Southborough",

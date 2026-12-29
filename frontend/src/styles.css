@@ -1399,3 +1399,69 @@ details > summary {
     flex-shrink: 0;
   }
 }
+
+/* Tools for coaches */
+.tool {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: center;
+}
+
+.tool-picture img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+
+.tool p {
+  margin: 0;
+}
+
+.tool ul {
+  margin: 0.6rem 0 0.9rem;
+  padding-left: 1.2rem;
+}
+
+.tool-button {
+  display: inline-block;
+  padding: 0.65rem 1.1rem;
+  border-radius: 8px;
+  background: var(--mw-blue-600);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.tool-button:hover {
+  background: var(--mw-navy-700);
+}
+
+@media (max-width: 800px) {
+  .tool {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.9rem;
+  }
+
+  .tool-button {
+    display: block;
+    text-align: center;
+  }
+}
+
+/* Five menu buttons have to fit across a phone. */
+@media (max-width: 480px) {
+  .topbar-links {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+  }
+
+  .topbar-links .home-link {
+    flex: 1 1 auto;
+    padding: 0.42rem 0.35rem;
+    font-size: 0.88rem;
+    text-align: center;
+  }
+}

@@ -8,6 +8,7 @@ import { GymsPage } from "./routes/GymsPage";
 import { HomePage } from "./routes/HomePage";
 import { PlayoffsPage } from "./routes/PlayoffsPage";
 import { TeamPage } from "./routes/TeamPage";
+import { ToolsPage } from "./routes/ToolsPage";
 import { TownPage } from "./routes/TownPage";
 import { TownsPage } from "./routes/TownsPage";
 import { WeekPage } from "./routes/WeekPage";
@@ -94,6 +95,9 @@ export default function App() {
             <NavLink to="/gyms" className="home-link">
               Gyms
             </NavLink>
+            <NavLink to="/tools" className="home-link">
+              Tools
+            </NavLink>
           </nav>
         </div>
         <HeaderSearch />
@@ -105,6 +109,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<RootRoute />} />
           <Route path="/glossary" element={<GlossaryPage />} />
+          <Route path="/tools" element={<ToolsPage />} />
           <Route path="/week" element={<WeekPage />} />
           <Route path="/gyms" element={<GymsPage />} />
           <Route path="/gyms/:slug" element={<GymPage />} />

@@ -7,6 +7,8 @@ export const HOME_INTRO: string;
 export const WEEK_TITLE: string;
 export const WEEK_HEADING: string;
 export const WEEK_DESCRIPTION: string;
+export const TOOLS_TITLE: string;
+export const TOOLS_DESCRIPTION: string;
 export const TOWN_ALIASES: Record<string, string>;
 export function gradeGroup(grade: number, gender: Gender): string;
 export function officialTownName(name: string): string;

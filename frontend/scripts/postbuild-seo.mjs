@@ -13,6 +13,8 @@ import {
   HOME_HEADING,
   HOME_INTRO,
   HOME_TITLE,
+  TOOLS_DESCRIPTION,
+  TOOLS_TITLE,
   TOWN_ALIASES,
   WEEK_DESCRIPTION,
   WEEK_HEADING,
@@ -474,7 +476,12 @@ function homeBody(season, week) {
   return `<h1>${esc(HOME_HEADING)}</h1><p>${esc(HOME_INTRO)}</p>${grades}${schedule}<p>${link("/towns", "Towns")} · ${link(
     "/gyms",
     "Gyms"
-  )} · ${link("/glossary", "Glossary")}</p>`;
+  )} · ${link("/tools", "Tools for coaches")} · ${link("/glossary", "Glossary")}</p>`;
+}
+
+/** Mirrors ToolsPage.tsx. */
+function toolsBody() {
+  return `<h1>Tools for coaches</h1><h2><a href="https://hoopschemes.com">HoopSchemes</a></h2><p>${esc(TOOLS_DESCRIPTION)}</p><ul><li>Entirely free: no ads, no paid version and no trial.</li><li>We don't sell your data, share it or use it for anything else.</li><li>Coaches can delete a play, a playbook or their whole account any time.</li></ul>`;
 }
 
 function redirectStub(target) {
@@ -519,6 +526,12 @@ async function main() {
   }
   await buildTownPages();
   await buildGymPages();
+  addPage({
+    urlPath: "/tools",
+    title: TOOLS_TITLE,
+    description: TOOLS_DESCRIPTION,
+    body: toolsBody(),
+  });
   addPage({
     urlPath: "/week",
     title: WEEK_TITLE,

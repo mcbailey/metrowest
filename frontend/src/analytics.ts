@@ -50,6 +50,7 @@ export function pageType(pathname: string): string {
   if (pathname.startsWith("/gyms/")) return "gym";
   if (pathname === "/gyms") return "gyms";
   if (pathname.startsWith("/glossary")) return "glossary";
+  if (pathname.startsWith("/tools")) return "tools";
   if (/\/team\//.test(pathname)) return "team";
   if (/\/playoffs\//.test(pathname)) return "playoffs";
   if (/\/division-/.test(pathname)) return "division";
