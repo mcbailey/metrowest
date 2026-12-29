@@ -1551,3 +1551,40 @@ details > summary {
     font-size: clamp(0.76rem, 3.75vw, 0.86rem);
   }
 }
+
+/* The note to coaches on the home page */
+.coach-note {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
+  gap: 0.9rem 1.5rem;
+  align-items: center;
+}
+
+.coach-note p {
+  margin: 0.35rem 0 0;
+}
+
+/* Widths follow each picture's shape, so all three come out the same height. */
+.coach-note-pictures {
+  display: grid;
+  grid-template-columns: 1.485fr 0.5fr 0.5fr;
+  gap: 0.5rem;
+}
+
+.coach-note-pictures img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--mw-border);
+  border-radius: 6px;
+}
+
+@media (max-width: 800px) {
+  .coach-note {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .coach-note-pictures {
+    max-width: 400px;
+  }
+}

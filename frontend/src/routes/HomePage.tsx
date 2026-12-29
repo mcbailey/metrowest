@@ -102,7 +102,34 @@ export function HomePage() {
         );
       })}
 
+      <CoachNote />
+
       <p className="meta">{HOME_INTRO}</p>
     </div>
+  );
+}
+
+/** Points coaches to HoopSchemes. Drawing needs no account there, but saving and sharing do, so don't say "no signup" flatly. */
+function CoachNote() {
+  return (
+    <section className="panel coach-note">
+      <div>
+        <h3>For coaches</h3>
+        <p>
+          I built a free tool for youth coaches to draw plays and share them with families. You can try it without signing
+          up, and families never need an account. I don't sell your data or use it for anything else.
+        </p>
+        <p className="link-row">
+          <a className="method-link" href="https://hoopschemes.com" target="_blank" rel="noreferrer" data-track="tool_open" data-track-tool="hoopschemes" data-track-source="home">
+            Take a look at HoopSchemes →
+          </a>
+        </p>
+      </div>
+      <div className="coach-note-pictures">
+        <img src="/hoopschemes/editor-small.jpg" alt="Drawing a play on a court" width={600} height={404} loading="lazy" />
+        <img src="/hoopschemes/playbook-small.jpg" alt="A team's playbook on a phone" width={200} height={400} loading="lazy" />
+        <img src="/hoopschemes/viewer-3d-small.jpg" alt="A play in 3D on a phone" width={200} height={400} loading="lazy" />
+      </div>
+    </section>
   );
 }
