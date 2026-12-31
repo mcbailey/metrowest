@@ -481,7 +481,7 @@ function homeBody(season, week) {
 
 /** Mirrors ToolsPage.tsx. */
 function toolsBody() {
-  return `<h1>For coaches</h1><p>Made for youth coaches, as a free alternative to paid play-drawing apps.</p><h2><a href="https://hoopschemes.com">HoopSchemes</a></h2><p>${esc(TOOLS_DESCRIPTION)}</p><ul><li>Entirely free: no ads, no paid version and no trial.</li><li>We don't sell your data, share it or use it for anything else.</li><li>Coaches can delete a play, a playbook or their whole account any time.</li></ul>`;
+  return `<h1>For coaches</h1><p>HoopSchemes was made for youth coaches, as a free alternative to paid play-drawing apps.</p><h2><a href="https://hoopschemes.com">HoopSchemes</a></h2><p>${esc(TOOLS_DESCRIPTION)}</p><ul><li>Entirely free: no ads, no paid version and no trial.</li><li>We don't sell your data, share it or use it for anything else.</li><li>Coaches can delete a play, a playbook or their whole account any time.</li></ul>`;
 }
 
 function redirectStub(target) {

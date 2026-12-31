@@ -5,7 +5,6 @@ const HOOPSCHEMES = "https://hoopschemes.com";
 
 /** Real plays and screens from HoopSchemes, in public/hoopschemes. */
 const PLAYS = [
-  { file: "fist-pick-and-roll", name: "Pick and roll" },
   { file: "backdoor-cut", name: "Backdoor cut" },
   { file: "red-stack-inbounds", name: "Stack inbounds" },
 ];
@@ -22,37 +21,35 @@ export function ToolsPage() {
 
   return (
     <div className="stack">
-      <section className="panel">
-        <h1>For coaches</h1>
-        <p className="meta">Made for youth coaches, as a free alternative to paid play-drawing apps.</p>
-      </section>
-
       <section className="panel tool">
-        <a className="tool-picture" href={HOOPSCHEMES} target="_blank" rel="noreferrer" data-track="tool_open" data-track-tool="hoopschemes" tabIndex={-1} aria-hidden="true">
-          <img src="/hoopschemes.jpg" alt="" width={1000} height={525} />
+        <div className="tool-head">
+          <h1>For coaches</h1>
+          <p>HoopSchemes was made for youth coaches, as a free alternative to paid play-drawing apps.</p>
+        </div>
+        <a className="tool-picture" href={HOOPSCHEMES} target="_blank" rel="noreferrer" data-track="tool_open" data-track-tool="hoopschemes" data-track-source="play">
+          <PlayPicture file="fist-pick-and-roll" name="Pick and roll" />
         </a>
-        <div>
-          <h2>HoopSchemes</h2>
+        <a className="tool-button" href={HOOPSCHEMES} target="_blank" rel="noreferrer" data-track="tool_open" data-track-tool="hoopschemes" data-track-source="button">
+          Try it, no signup needed
+        </a>
+        <div className="tool-more">
           <p>Draw plays in seconds, watch them move, and send your team one link. It works on your phone.</p>
           <ul>
             <li>Draw plays and drills on a half or full court</li>
             <li>Start from a library of ready-made plays, inbounds sets, defenses and drills</li>
+            <li>Sign in with Google only when you want to save or share</li>
             <li>Players and parents just open the link, with no account needed</li>
             <li>Save a play as an animated GIF, or print the whole playbook</li>
           </ul>
-          <a className="tool-button" href={HOOPSCHEMES} target="_blank" rel="noreferrer" data-track="tool_open" data-track-tool="hoopschemes">Open HoopSchemes</a>
         </div>
       </section>
 
       <section className="panel">
-        <h2>Plays that move</h2>
+        <h2>More plays that move</h2>
         <div className="tool-plays">
           {PLAYS.map(({ file, name }) => (
             <figure key={file}>
-              <picture>
-                <source media="(prefers-reduced-motion: reduce)" srcSet={`/hoopschemes/${file}-still.jpg`} />
-                <img src={`/hoopschemes/${file}.gif`} alt={`${name}, animated on a half court`} width={480} height={566} loading="lazy" />
-              </picture>
+              <PlayPicture file={file} name={name} lazy />
               <figcaption>{name}</figcaption>
             </figure>
           ))}
@@ -94,5 +91,15 @@ export function ToolsPage() {
         </article>
       </section>
     </div>
+  );
+}
+
+/** A moving play, or a still one for people who have motion turned off. */
+function PlayPicture({ file, name, lazy }: { file: string; name: string; lazy?: boolean }) {
+  return (
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcSet={`/hoopschemes/${file}-still.jpg`} />
+      <img src={`/hoopschemes/${file}.gif`} alt={`${name}, animated on a half court`} width={480} height={566} loading={lazy ? "lazy" : undefined} />
+    </picture>
   );
 }
